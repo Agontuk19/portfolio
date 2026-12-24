@@ -19,7 +19,7 @@ Use the lowest level that can prove the behavior.
 | --- | --- | --- | --- |
 | Backend unit | Pytest | Domain rules and use cases | In-memory fakes for ports |
 | Backend integration | Pytest | Repositories, constraints, migrations | Real PostgreSQL |
-| Backend API | Pytest, HTTPX | Routing, validation, authorization, error mapping | Application in process, real PostgreSQL where relevant |
+| Backend API | Pytest, HTTPX2 | Routing, validation, authorization, error mapping | Application in process, real PostgreSQL where relevant |
 | Frontend unit | Vitest, React Testing Library | Logic, formatting, client component behavior | Mocked API boundary |
 | End to end | Playwright | Critical journeys across the system | Running frontend, backend and database |
 

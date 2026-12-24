@@ -5,7 +5,7 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 | Phase | Goal | Delivers | Status |
 | --- | --- | --- | --- |
 | 0 | Foundation and specification | Documents | Complete |
-| 1 | Scaffolding and quality gates | Empty applications, CI | In progress: GitHub steps remain |
+| 1 | Scaffolding and quality gates | Empty applications, CI | Complete |
 | 2 | Walking skeleton in the cloud | Deployment pipeline | Planned |
 | 3 | First vertical slice | PUB-3, PUB-4 | Planned |
 | 4 | Owner access and project management | ADM-1, ADM-3, ADM-10, ADM-11 | Planned |
@@ -45,8 +45,8 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 
 **6. GitHub, with the owner**
 - [x] The owner creates the public repository and approves the first push.
-- [ ] Protect `main`: pull requests, passing checks, no force pushes.
-- [ ] Require approval for all external contributors' workflows. Enable secret scanning, push protection, CodeQL, Dependabot and private vulnerability reporting.
+- [x] Protect `main`: pull requests, passing checks, no force pushes.
+- [x] Require approval for all external contributors' workflows. Enable secret scanning, push protection, CodeQL, Dependabot and private vulnerability reporting.
 
 **Exit:** a fresh clone can be set up from the documentation alone, both applications and their containers run locally, and CI is shown to fail for a broken type, layer, contract and test.
 
