@@ -17,10 +17,10 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 
 **1. Repository**
 - [x] Install missing tools and pin versions of Node.js, pnpm, Python and uv.
-- [ ] Set a `noreply` commit address.
+- [x] Set a `noreply` commit address.
 - [x] Check that no file contains secrets or personal data.
 - [x] Initialize Git with `main`.
-- [ ] Make the first commit, after the address is set.
+- [x] Make the first commit.
 - [x] Add `SECURITY.md` and Dependabot configuration.
 
 **2. Backend**
@@ -44,7 +44,7 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 - [x] Document setup commands after running them in a fresh clone.
 
 **6. GitHub, with the owner**
-- [ ] The owner creates the public repository and approves the first push.
+- [x] The owner creates the public repository and approves the first push.
 - [ ] Protect `main`: pull requests, passing checks, no force pushes.
 - [ ] Require approval for all external contributors' workflows. Enable secret scanning, push protection, CodeQL, Dependabot and private vulnerability reporting.
 
