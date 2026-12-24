@@ -1,6 +1,6 @@
 # ADR-0012: Markdown content and proxied media
 
-- **Status:** Accepted, except "static copy", superseded by [ADR-0015](0015-editable-home-and-about.md)
+- **Status:** Accepted, except "static copy", superseded by [ADR-0015](0015-editable-home-and-about.md); amended by [ADR-0018](0018-free-hosting.md)
 - **Date:** 2026-12-23
 
 Resolved under the owner's instruction to finalize the specification, and confirmed by the owner on review.

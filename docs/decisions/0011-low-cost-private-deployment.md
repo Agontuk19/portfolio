@@ -1,6 +1,6 @@
 # ADR-0011: Low-cost private deployment
 
-- **Status:** Accepted, extended by [ADR-0017](0017-region-budget-and-entry-point.md)
+- **Status:** Superseded by [ADR-0018](0018-free-hosting.md)
 - **Date:** 2026-12-23
 
 Resolved under the owner's instruction to settle the infrastructure questions with an affordable initial deployment, and confirmed by the owner on review.

@@ -24,7 +24,7 @@ A production-oriented, full-stack personal portfolio, built to be maintained for
 | Endpoints, or frontend calls to them | [API contract](docs/architecture/api-contract.md) |
 | `apps/api` | [Backend architecture](docs/architecture/backend-architecture.md) |
 | `apps/web` | [Frontend architecture](docs/architecture/frontend-architecture.md) |
-| `infra`, containers, deployment | [Infrastructure](docs/architecture/infrastructure.md) |
+| Hosting, containers, deployment | [Infrastructure](docs/architecture/infrastructure.md) |
 | Input, auth, secrets, uploads, personal data, permissions | [Security architecture](docs/security/security-architecture.md), [Security standards](docs/security/security-standards.md) |
 | Any code | [Coding standards](docs/development/coding-standards.md), [Testing standards](docs/development/testing-standards.md) |
 | Branches, commits, CI, migrations | [Development workflow](docs/development/development-workflow.md) |
@@ -49,7 +49,7 @@ An explicit instruction from the owner takes precedence over this file. If it co
 | Database | PostgreSQL |
 | Testing | Pytest, HTTPX2, pytest-cov, Vitest, React Testing Library, Playwright |
 | Tooling | pnpm, uv, Docker, GitHub Actions, Ruff, mypy, import-linter, ESLint, Prettier, openapi-typescript |
-| Cloud | Cloud Run, Cloud SQL, Cloud Storage, Artifact Registry, Secret Manager, Cloud Logging, Cloud Monitoring, Cloud Scheduler, Terraform |
+| Hosting | Vercel (Hobby plan), Neon (Free plan), Vercel Blob |
 
 [ADR-0013](docs/decisions/0013-supporting-libraries.md) lists the approved supporting libraries. Anything else needs approval under [section 8](#8-dependencies). Do not substitute equivalents, such as npm for pnpm or pip for uv.
 
@@ -70,11 +70,11 @@ Avoid unnecessary abstractions, premature optimization, extra services and giant
 
 ## 5. Repository conventions
 
-- Applications live in `apps/web` and `apps/api`, infrastructure in `infra/terraform`, documentation in `docs`.
+- Applications live in `apps/web` and `apps/api`, documentation in `docs`.
 - Create a directory when it has content. No empty placeholders.
 - Keep configuration beside the application it configures. Only truly shared configuration goes at the root.
-- Commit lockfiles, migrations, `.env.example` and `.terraform.lock.hcl`.
-- Never commit secrets, build output, local environment files or Terraform state.
+- Commit lockfiles, migrations and `.env.example`.
+- Never commit secrets, build output or local environment files.
 - Never edit generated files by hand.
 
 ## 6. Coding and testing
@@ -96,7 +96,7 @@ Full rules: [security standards](docs/security/security-standards.md).
 - Never write a secret into code, logs, documentation or a commit. If one is exposed, tell the owner immediately so it can be rotated.
 - Validate all external input on the server.
 - Enforce authorization in the backend. Endpoints are protected unless explicitly public.
-- Grant least privilege. Never create service account keys.
+- Grant least privilege. Never store a long-lived hosting credential in GitHub.
 - Implement authentication exactly as specified, with both factors always required. Never invent an alternative.
 - Keep personal data out of logs, URLs and fixtures.
 

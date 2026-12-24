@@ -47,6 +47,7 @@ Dependencies point one way: `app` → `features` → `components` and `lib`.
 ## Data access
 
 - All backend calls go through `lib/api`. Components do not build URLs or call `fetch` on the backend directly.
+- The client refuses redirects, because Vercel [answers a rejected call](infrastructure.md#access-to-api) with one.
 - The client sets a timeout, forwards trace context and turns problem responses into typed errors.
 - Request and response types come from the generated file, never from hand-written copies ([ADR-0008](../decisions/0008-generated-api-types.md)).
 - Mutations use Server Actions. The few Route Handlers are listed in the [API contract](api-contract.md#bff-routes).
@@ -56,13 +57,13 @@ Dependencies point one way: `app` → `features` → `components` and `lib`.
 ## Rendering and caching
 
 - **Pages render at request time.** The Content Security Policy needs a new nonce for each response, which rules out prerendered pages. Opt in explicitly with `connection()`.
-- **Data is cached, not pages.** Public backend reads are cached for 300 seconds. This meets the five-minute publishing requirement and hides most `api` cold starts.
+- **Data is cached, not pages.** Public backend reads are cached for a day. Every change in the dashboard revalidates the affected data at once, which meets the five-minute publishing requirement. The long duration lets the [database sleep](infrastructure.md#staying-within-the-compute-allowance).
 - Administrative reads and anything using a session are never cached.
 - State the caching behavior of every read. Do not rely on framework defaults, which have changed between major versions.
 - **The build must succeed with no backend available.** Do not fetch from the API in `generateStaticParams` or at module level.
-- The data cache is local to an instance, so two instances may briefly differ. Do not add a shared cache without a proven problem. After publishing, revalidate the affected data on the current instance as a convenience only.
+- Revalidation is therefore required for correctness, not a convenience. A test covers it for every kind of content. Confirm in Phase 2 that Vercel applies it to all instances, and whether cached data survives a release.
 - Leave Cache Components and partial prerendering disabled. They are incompatible with the nonce.
-- Images from `/media/` are immutable and cached for a year by browsers.
+- Images from `/media/` are immutable and cached for a year by browsers and Vercel's CDN.
 
 ## Content
 
@@ -98,7 +99,7 @@ A global state or client data-fetching library requires an ADR.
 ## Configuration
 
 - Validate environment variables in one server-side module at startup.
-- `NEXT_PUBLIC_` values are inlined at build time and visible to everyone. Never put a secret or an environment-specific value in one: the same image must run in every environment.
+- `NEXT_PUBLIC_` values are inlined at build time and visible to everyone. Never put a secret or an environment-specific value in one: values that vary belong in server-side configuration.
 
 ## Accessibility
 

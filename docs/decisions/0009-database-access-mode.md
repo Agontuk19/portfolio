@@ -1,6 +1,6 @@
 # ADR-0009: Synchronous database access with psycopg 3
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR-0018](0018-free-hosting.md)
 - **Date:** 2026-12-23
 
 ## Context
@@ -17,7 +17,7 @@ Use synchronous SQLAlchemy 2.0 sessions with **psycopg 3**. Alembic uses the sam
 - A connection is held only while a request uses the database. Password hashing and image processing happen outside a transaction.
 - Connections are checked before use, because Cloud SQL maintenance closes idle ones.
 
-[Infrastructure](../architecture/infrastructure.md#database-connections) shows the connection budget behind these numbers.
+[Infrastructure](../architecture/infrastructure.md#database) shows the connection budget behind these numbers.
 
 ## Alternatives considered
 

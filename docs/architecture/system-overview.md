@@ -19,9 +19,9 @@ A production-oriented personal portfolio with two interfaces: a public website, 
 
 | Decision | Meaning here |
 | --- | --- |
-| Monorepo | One repository holds the frontend, backend, infrastructure and documentation. |
+| Monorepo | One repository holds the frontend, backend and documentation. |
 | Modular monolith | The backend is one deployable made of modules with enforced boundaries. Modules are not services. |
-| Independently deployable | Frontend and backend have separate images, Cloud Run services and pipelines. Neither release requires the other to ship at the same moment. |
+| Independently deployable | Frontend and backend have separate Vercel projects and releases. Neither release requires the other to ship at the same moment. |
 
 Rationale: [ADR-0002](../decisions/0002-modular-monolith-in-a-monorepo.md).
 
@@ -31,19 +31,19 @@ Rationale: [ADR-0002](../decisions/0002-modular-monolith-in-a-monorepo.md).
 flowchart LR
     visitor[Visitor browser]
     owner[Owner browser]
-    web["Frontend and BFF<br/>Next.js on Cloud Run"]
-    api["Private backend<br/>FastAPI on Cloud Run"]
-    db[("PostgreSQL<br/>Cloud SQL")]
-    media[("Media<br/>Cloud Storage")]
+    web["Frontend and BFF<br/>Next.js on Vercel"]
+    api["Private backend<br/>FastAPI on Vercel"]
+    db[("PostgreSQL<br/>Neon")]
+    media[("Media<br/>Vercel Blob")]
 
     visitor -->|HTTPS| web
     owner -->|HTTPS, session cookie| web
-    web -->|internal HTTPS, IAM| api
+    web -->|HTTPS, service identity| api
     api -->|SQL| db
     api -->|object API| media
 ```
 
-Browsers reach the backend only through the Next.js server, which acts as a Backend-for-Frontend ([ADR-0006](../decisions/0006-browser-to-api-communication.md)). The backend is not publicly accessible. Images follow the same path ([ADR-0012](../decisions/0012-content-and-media.md)).
+Browsers reach the backend only through the Next.js server, which acts as a Backend-for-Frontend ([ADR-0006](../decisions/0006-browser-to-api-communication.md)). The backend refuses every caller except the frontend. Images follow the same path ([ADR-0012](../decisions/0012-content-and-media.md)).
 
 ## Responsibilities
 
@@ -52,11 +52,9 @@ Browsers reach the backend only through the Next.js server, which acts as a Back
 | Frontend | Rendering, navigation, accessibility, SEO, input ergonomics, session cookie, origin checks | Business rules, database access, authoritative validation and authorization |
 | Backend | Business rules, persistence, sessions, authorization, the API contract | Page layout and presentation copy |
 | PostgreSQL | Durable relational state and integrity constraints | Binary files |
-| Cloud Storage | Binary media | Metadata that needs querying |
+| Vercel Blob | Binary media | Metadata that needs querying |
 
 ## Repository layout
-
-`infra/` does not exist yet. It is created in Phase 2.
 
 ```text
 .
@@ -65,8 +63,6 @@ Browsers reach the backend only through the Next.js server, which acts as a Back
 ├── apps/
 │   ├── web/                Next.js application
 │   └── api/                FastAPI application
-├── infra/
-│   └── terraform/          Google Cloud infrastructure
 ├── docs/
 │   ├── architecture/
 │   ├── decisions/          Architecture Decision Records

@@ -1,6 +1,6 @@
 # Portfolio
 
-A production-oriented personal portfolio: a Next.js frontend, a FastAPI backend and PostgreSQL, designed to run on Google Cloud.
+A production-oriented personal portfolio: a Next.js frontend, a FastAPI backend and PostgreSQL, designed to run for free on Vercel and Neon.
 
 ## Status
 
@@ -16,7 +16,7 @@ To run it, follow the [setup instructions](docs/development/development-workflow
 | Backend | FastAPI, Pydantic v2, SQLAlchemy 2.0, psycopg 3, Alembic |
 | Database | PostgreSQL |
 | Testing | Pytest, Vitest, React Testing Library, Playwright |
-| Delivery | Docker, GitHub Actions, Terraform, Google Cloud Run |
+| Delivery | GitHub Actions, Vercel, Neon, Docker for local development |
 
 The architecture is a modular monolith in a monorepo, with an independently deployable frontend and backend. Browsers reach only the frontend, which calls a private API. Start with the [system overview](docs/architecture/system-overview.md).
 

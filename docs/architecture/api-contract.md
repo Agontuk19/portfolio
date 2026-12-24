@@ -8,7 +8,7 @@ The only client is the Next.js server ([ADR-0006](../decisions/0006-browser-to-a
 
 | Level | Requires | Used by |
 | --- | --- | --- |
-| Service | Caller is the `web` service, verified by Cloud Run IAM | Public site |
+| Service | Caller is the `web` service, verified by Vercel deployment protection | Public site |
 | Session | Service, plus a valid administrator session | Dashboard |
 
 Everything under `/admin`, and `/auth` except login, requires a session. One dependency on the parent router enforces this, so a new administrative route is protected without further action. With a single owner there are no per-record permissions: a valid session is full authorization.
@@ -17,7 +17,7 @@ Everything under `/admin`, and `/auth` except login, requires a session. One dep
 
 | Header | Content | When |
 | --- | --- | --- |
-| `X-Serverless-Authorization` | `Bearer <Google identity token>` | Always, except locally |
+| `x-vercel-trusted-oidc-idp-token` | Short-lived identity token of `web` | Always, except locally |
 | `Authorization` | `Bearer <session token>` | Session endpoints |
 | `X-Client-IP` | Visitor address | Login, contact and page views |
 | `traceparent` | Trace context | Always |
@@ -83,7 +83,7 @@ Clients branch on `code`, never on text. `errors` appears only for validation. F
 | 500 | `internal_error` | Unexpected. No details. |
 | 503 | `unavailable` | Database unreachable, connection pool exhausted, or password hashing or image processing at capacity. Includes `Retry-After` when retrying will help. |
 
-401 never means the service identity failed: Cloud Run rejects such calls with 403 before they reach FastAPI. Any endpoint can return 422, 500 and 503, and any session endpoint 401. The tables below list only additional errors.
+401 never means the service identity failed: Vercel rejects such calls before they reach FastAPI, with a redirect or a page instead of a problem response. Any endpoint can return 422, 500 and 503, and any session endpoint 401. The tables below list only additional errors.
 
 ## Schemas
 
@@ -233,7 +233,7 @@ Experience and education have no name or slug conflicts. The slug of a skill or 
 | `PATCH /admin/media/{id}` | `alt_text` | 200 `MediaAsset` | 404 |
 | `DELETE /admin/media/{id}` | | 204 | 404, 409 `in_use` |
 
-Files are JPEG, PNG or WebP, up to 5 MB and 40 megapixels. See [file uploads](../security/security-architecture.md#file-uploads).
+Files are JPEG, PNG or WebP, up to 4 MB and 40 megapixels. See [file uploads](../security/security-architecture.md#file-uploads).
 
 ### Messages
 
@@ -250,7 +250,8 @@ A `GET` does not change state. The dashboard marks a message as read with a sepa
 
 | Method and path | Query | Success |
 | --- | --- | --- |
-| `GET /admin/overview` | | 200: *drafts* and *published*, each with counts for projects, publications and posts, *unread_messages*, and *views_last_30_days* |
+| `GET /admin/overview` | | 200: *drafts* and *published*, each with counts for projects, publications and posts, *unread_messages*, *views_last_30_days* and *last_export_at* |
+| `GET /admin/audit-events` | *page*, *page_size* | 200: page of `id`, `event_type`, `details`, `created_at`, newest first. Address hashes are never returned. |
 | `GET /admin/analytics/page-views` | *from*, *to*: inclusive dates, at most 366 days, default last 30 | 200: *total*, *by_day* (`date`, `views`), *top_pages* (`path`, `views`, at most 20), *by_source* (`source_type`, `views`) |
 
 Days without views are included with zero, so charts need no gap handling.
@@ -258,6 +259,10 @@ Days without views are included with zero, so charts need no gap handling.
 ## Health endpoints
 
 `/health/live` and `/health/ready` sit outside `/api/v1`. They need no session and return only a status. See [backend architecture](backend-architecture.md#api-conventions).
+
+## Maintenance endpoint
+
+`GET /internal/maintenance`, outside `/api/v1`, removes expired rows and returns 204. It requires `Authorization: Bearer <CRON_SECRET>`, compared in constant time, and answers 401 otherwise. Only Vercel cron calls it, which can send only `GET`. It takes no input and is safe to repeat.
 
 ## BFF routes
 

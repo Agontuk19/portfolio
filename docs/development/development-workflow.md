@@ -4,7 +4,7 @@ How a change goes from idea to production. See also [coding standards](coding-st
 
 ## Setup
 
-You need Git, Docker, [uv](https://docs.astral.sh/uv/) 0.14 and [pnpm](https://pnpm.io/) 12. On macOS, `brew install uv pnpm` installs the last two. They download the pinned Python and Node.js versions for this project without changing your own. Terraform and the Google Cloud CLI are needed from Phase 2.
+You need Git, Docker, [uv](https://docs.astral.sh/uv/) 0.14 and [pnpm](https://pnpm.io/) 12. On macOS, `brew install uv pnpm` installs the last two. They download the pinned Python and Node.js versions for this project without changing your own.
 
 From the repository root:
 
@@ -77,7 +77,7 @@ Trunk-based: `main` is always releasable, protected and changed only through pul
 | `docs` | Documentation only |
 | `build`, `ci`, `chore` | Tooling and maintenance |
 
-Scopes: `web`, `api`, `infra`, `docs`. Mark breaking changes with `!` and explain them in the body. The body explains why, since the diff already shows what.
+Scopes: `web`, `api`, `docs`. Mark breaking changes with `!` and explain them in the body. The body explains why, since the diff already shows what.
 
 ## Public repository
 
@@ -101,7 +101,7 @@ Every pull request must pass the following once the relevant part exists:
 | API | Ruff lint and format, mypy, import-linter, Pytest, migrations apply to an empty database, models match migrations |
 | Contract | Generated OpenAPI document and TypeScript types are up to date |
 | End to end | Playwright on critical journeys |
-| Infrastructure | `terraform fmt`, `validate` |
+| Containers | Both images build and do not run as root |
 | Security | CodeQL, Dependabot and secret scanning |
 
 Checks run the same commands locally and in CI. Never skip or weaken a check to get a merge. Fix it or remove it openly.
