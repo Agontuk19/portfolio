@@ -30,7 +30,8 @@ requires = ["uv_build>=0.14,<0.15"]
 build-backend = "uv_build"
 
 [tool.uv]
-required-version = ">=0.14,<0.15"
+# Dependabot runs its own uv, which trails the current release.
+required-version = ">=0.13,<0.15"
 
 [tool.ruff]
 line-length = 100
