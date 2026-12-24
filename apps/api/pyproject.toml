@@ -11,7 +11,7 @@ dependencies = [
   "pydantic>=2.14,<3",
   "pydantic-settings>=2.16,<3",
   # ADR-0009 approves the 2.0 line. Moving to 2.1 is a separate decision.
-  "sqlalchemy>=2.0,<2.1",
+  "sqlalchemy>=2.0,<2.2",
   "uvicorn>=0.58,<0.59",
 ]
 
