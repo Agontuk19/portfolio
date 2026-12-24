@@ -16,12 +16,14 @@ The owner approved this complete set:
 | Tool | Use |
 | --- | --- |
 | pytest | Backend tests |
-| HTTPX | Client for in-process API tests |
+| HTTPX2 | Client for in-process API tests |
 | pytest-cov | Backend coverage reports |
 | Vitest | Frontend unit and component tests |
 | React Testing Library | Client component tests |
 | Playwright | End-to-end tests |
 | Ruff, mypy, import-linter | Backend style, types and boundaries |
+
+The owner replaced HTTPX with **HTTPX2** on 2026-12-25, because the test client in FastAPI and Starlette deprecates HTTPX.
 
 React Testing Library needs a DOM in Vitest, so **jsdom** is a required companion. The optional `user-event` and `jest-dom` packages were in the proposal but not in the approved set, so they are not used. Interactions that need realistic input belong in Playwright.
 

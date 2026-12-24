@@ -8,7 +8,7 @@ Permanent rules for this repository. They apply to every contributor, human or A
 
 A production-oriented, full-stack personal portfolio, built to be maintained for years by a very small team. Quality matters more than speed, and simplicity more than sophistication.
 
-**Current state:** Phase 1 is in place: minimal `apps/api` and `apps/web`, quality gates and CI. There are no portfolio features, database tables, authentication or cloud resources yet. Setup and commands are in the [development workflow](docs/development/development-workflow.md#setup). Check the [roadmap](docs/roadmap.md) for the active phase, and update this paragraph when it changes.
+**Current state:** Phase 1 is complete: minimal `apps/api` and `apps/web`, quality gates and CI. There are no portfolio features, database tables, authentication or cloud resources yet. Setup and commands are in the [development workflow](docs/development/development-workflow.md#setup). Check the [roadmap](docs/roadmap.md) for the active phase, and update this paragraph when it changes.
 
 ## 2. Before you implement
 
@@ -47,7 +47,7 @@ An explicit instruction from the owner takes precedence over this file. If it co
 | Frontend | Next.js (App Router), TypeScript (strict), Tailwind CSS, shadcn/ui |
 | Backend | Python, FastAPI, Pydantic v2, SQLAlchemy 2.0 (synchronous), psycopg 3, Alembic |
 | Database | PostgreSQL |
-| Testing | Pytest, HTTPX, pytest-cov, Vitest, React Testing Library, Playwright |
+| Testing | Pytest, HTTPX2, pytest-cov, Vitest, React Testing Library, Playwright |
 | Tooling | pnpm, uv, Docker, GitHub Actions, Ruff, mypy, import-linter, ESLint, Prettier, openapi-typescript |
 | Cloud | Cloud Run, Cloud SQL, Cloud Storage, Artifact Registry, Secret Manager, Cloud Logging, Cloud Monitoring, Cloud Scheduler, Terraform |
 

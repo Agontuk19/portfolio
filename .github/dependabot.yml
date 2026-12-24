@@ -18,6 +18,10 @@ updates:
   - package-ecosystem: uv
     directory: /apps/api
     schedule: { interval: weekly }
+    ignore:
+      # ADR-0009 approves SQLAlchemy 2.0. Moving to 2.1 needs a decision.
+      - dependency-name: sqlalchemy
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
