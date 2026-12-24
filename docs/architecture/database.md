@@ -26,7 +26,7 @@ A module reads and writes only its own tables.
 | `blog` | `blog_posts`, `blog_tags`, `blog_post_tags` |
 | `contact` | `contact_messages` |
 | `insights` | `page_view_counts` |
-| `shared` (technical) | `rate_limit_counters` |
+| `shared` (technical) | `rate_limit_counters`, `audit_events` |
 
 ## Entity relationships
 
@@ -217,6 +217,13 @@ erDiagram
         timestamptz window_started_at PK
         integer attempts
     }
+    audit_events {
+        uuid id PK
+        varchar event_type
+        bytea subject_hash
+        jsonb details
+        timestamptz created_at
+    }
 ```
 
 ## Data dictionary
@@ -234,7 +241,7 @@ Unless noted, `id` is `uuid` with default `gen_random_uuid()`, and `created_at` 
 | `totp_failure_count` | `smallint` | No | `0` | Consecutive wrong codes with a correct password. At least 0. |
 | `totp_last_failed_at` | `timestamptz` | Yes | | Required when the count is above 0 |
 
-The TOTP secret is not stored here. It lives in Secret Manager ([ADR-0014](../decisions/0014-totp-second-factor.md)). After the password is verified, one short transaction locks the row, applies the [throttle](../security/security-architecture.md#account-level-throttling), checks the code and records the result. Simultaneous requests are therefore handled one at a time: a code cannot be used twice, and parallel guesses cannot avoid the delay.
+The TOTP secret is not stored here. It is a Vercel secret variable ([ADR-0018](../decisions/0018-free-hosting.md)). After the password is verified, one short transaction locks the row, applies the [throttle](../security/security-architecture.md#account-level-throttling), checks the code and records the result. Simultaneous requests are therefore handled one at a time: a code cannot be used twice, and parallel guesses cannot avoid the delay.
 
 A unique index on the constant expression `(true)` limits the table to one row. Supporting more administrators would also need per-user TOTP secrets and a new decision.
 
@@ -441,7 +448,17 @@ Composite primary key. No timestamps.
 | `window_started_at` | `timestamptz` | No | | Start of the fixed window |
 | `attempts` | `integer` | No | `0` | Incremented with an atomic upsert |
 
-PostgreSQL holds these counters because Cloud Run instances share no memory and a separate cache is not justified.
+PostgreSQL holds these counters because instances share no memory and a separate cache is not justified.
+
+### audit_events
+
+Security and content events, listed in [audit logging](../security/security-architecture.md#audit-logging). Rows are never updated. No `updated_at`.
+
+| Column | Type | Null | Default | Rules |
+| --- | --- | --- | --- | --- |
+| `event_type` | `varchar(40)` | No | | An event name from the list |
+| `subject_hash` | `bytea` | Yes | | HMAC-SHA-256 of the client address. Exactly 32 bytes. |
+| `details` | `jsonb` | No | `'{}'` | An object with the listed fields only. Never personal data. |
 
 ## Publication state
 
@@ -483,9 +500,10 @@ Delete the image row first and the stored object after commit. If the second ste
 | Contact messages | 12 months from `created_at` |
 | Sessions | Until idle or absolute expiry |
 | Rate limit counters | 24 hours |
+| Audit events | 90 days |
 | Page view totals | Indefinitely, since they contain no personal data |
 
-A weekly `maintenance` job removes expired rows. Cloud Scheduler starts it. The same cleanup runs after each successful sign-in, in case the schedule stops.
+A daily [maintenance call](infrastructure.md#scheduled-work) removes expired rows. The same cleanup runs after each successful sign-in, in case the schedule stops. Exports kept by the owner are deleted after four weeks.
 
 ## Indexes
 
@@ -504,6 +522,7 @@ Tables will hold tens to hundreds of rows, so PostgreSQL often scans them whiche
 | `blog_posts (published_at DESC, id DESC) WHERE status = 'published'` | Public post list |
 | `contact_messages (created_at)` | Listing and retention |
 | `rate_limit_counters (window_started_at)` | Cleanup |
+| `audit_events (created_at)` | Listing and cleanup |
 
 Not indexed on purpose: `status`, `is_featured` and `sort_order`, which have few distinct values in tiny tables, and experience and education dates. Add an index only with a query plan that shows the need.
 
@@ -511,10 +530,10 @@ Not indexed on purpose: `status`, `is_featured` and `sort_order`, which have few
 
 The [migration rules](backend-architecture.md#migrations) apply. In addition:
 
-- The baseline migration is empty. Each phase adds only the tables it needs, in this order: `media_assets`, skills and projects; then `admin_users`, `admin_sessions` and `rate_limit_counters`; then `site_profile` and the remaining content; then messages and page views.
+- The baseline migration is empty. Each phase adds only the tables it needs, in this order: `media_assets`, skills and projects; then `admin_users`, `admin_sessions`, `rate_limit_counters` and `audit_events`; then `site_profile` and the remaining content; then messages and page views.
 - **Expand and contract:** add nullable columns or new tables, deploy code that writes both, backfill, switch reads, and remove the old form in a later release.
 - Set a short `lock_timeout` so that a blocked migration fails instead of blocking the site.
-- Take an on-demand backup before a destructive migration.
+- Take a Neon snapshot before a destructive migration.
 - Recovery means fixing forward. Downgrade functions are for local development.
 - CI applies every migration to an empty database and checks that models and schema match.
 
@@ -522,7 +541,7 @@ The [migration rules](backend-architecture.md#migrations) apply. In addition:
 
 | Role | Rights |
 | --- | --- |
-| `portfolio_migrate` | Owns the schema. Used only by the migration job. |
+| `portfolio_migrate` | Owns the schema. Used only by the migration step. |
 | `portfolio_api` | Select, insert, update and delete. Cannot change the schema. |
 
 Default privileges grant `portfolio_api` access to tables created by `portfolio_migrate`.

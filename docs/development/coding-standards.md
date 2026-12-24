@@ -62,9 +62,3 @@ Component and data rules are in [frontend architecture](../architecture/frontend
 - One logical change per migration, with a descriptive name.
 - Index for known queries, and say which query in the migration when it is not obvious.
 - Consider locks before altering a populated table.
-
-## Terraform
-
-- Use `snake_case` names, typed variables with descriptions, and `for_each` over `count` for collections.
-- Create a module only for real reuse.
-- Mark sensitive values as sensitive, and remember that they still appear in state.

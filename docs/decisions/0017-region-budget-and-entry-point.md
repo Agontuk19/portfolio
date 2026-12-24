@@ -1,6 +1,6 @@
 # ADR-0017: Region, budget and production entry point
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0018](0018-free-hosting.md)
 - **Date:** 2026-12-23
 
 Resolved under the owner's instruction to settle the remaining architectural decisions. No cost arises until the owner applies the Terraform in Phase 2 and Phase 7.

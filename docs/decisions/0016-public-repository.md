@@ -1,6 +1,6 @@
 # ADR-0016: Public repository
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR-0018](0018-free-hosting.md)
 - **Date:** 2026-12-23
 
 ## Context

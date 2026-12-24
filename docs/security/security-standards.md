@@ -4,7 +4,7 @@ Mandatory for all code, infrastructure and workflows. The specific design for th
 
 ## Principles
 
-- **Secure by default.** New endpoints, buckets and services are private until deliberately exposed.
+- **Secure by default.** New endpoints, stores and services are private until deliberately exposed.
 - **Least privilege.** Every identity gets only what it uses.
 - **Untrusted input.** Validate everything that crosses a trust boundary, on the server.
 - **Fail closed.** If a security check cannot complete, deny.
@@ -18,15 +18,15 @@ Mandatory for all code, infrastructure and workflows. The specific design for th
 | Frontend → backend | Spoofed caller, forged identity | Service authentication, authorization in the backend |
 | Backend → database | Injection, excess privilege | Bound parameters, restricted role |
 | Backend → storage | Malicious files, public exposure | Upload validation, private by default |
-| GitHub → Google Cloud | Stolen credentials, compromised action | Workload Identity Federation, pinned actions |
+| GitHub → production | Stolen credentials, compromised action | Protected environment, release branches, pinned actions |
 
 ## Secrets
 
 - Never commit a secret, including in tests, examples, documentation or commit history.
-- Production secrets live in Secret Manager. Local ones live in an ignored `.env` file.
+- Production secrets live in Vercel secret variables and the protected GitHub environment. Local ones live in an ignored `.env` file.
 - `.env.example` lists every variable with a harmless placeholder.
 - Local and CI credentials are never valid in production.
-- Never print secrets in logs, errors, build output or Terraform output.
+- Never print secrets in logs, errors or build output.
 - **If a secret is exposed, rotate it first**, then clean up. Deleting the commit is not a fix.
 
 ## Input and output
@@ -57,7 +57,7 @@ Mandatory for all code, infrastructure and workflows. The specific design for th
 
 ## Abuse prevention
 
-- Set limits on request size, page size, timeouts and Cloud Run instances.
+- Set limits on request size, page size and timeouts.
 - Rate limit every unauthenticated write and every credential check, using the shared counters.
 - Trust a forwarded client address only as far as the known proxies.
 
@@ -88,14 +88,16 @@ Everything committed, and every workflow log, is public and permanent ([ADR-0016
 - Follow the [dependency rules](../../CLAUDE.md#8-dependencies) before adding a package.
 - Pin third-party GitHub Actions to a full commit SHA. Default workflow permissions to read-only.
 - Never expose secrets to workflows triggered by forks, and never check out untrusted code in `pull_request_target`.
-- Dependabot, CodeQL, and secret scanning with push protection are enabled. Released images are scanned in Artifact Registry.
+- Dependabot, CodeQL, and secret scanning with push protection are enabled. Container images are not published, so they are not scanned.
 - Fix critical and high findings that are reachable before release. Document accepted ones with a reason and a review date.
 
-## Cloud
+## Hosting
 
-- No service account keys. No basic roles (`Owner`, `Editor`, `Viewer`) for workloads.
-- Buckets use uniform access and public access prevention, without exception.
-- Cloud SQL has no public address, requires encrypted connections and gives the API a role without schema privileges.
+- `api` is protected on every address. Never add a public route, shareable link, exception or bypass secret to it.
+- No payment method is added to the hosting accounts.
+- No long-lived hosting credential is stored in GitHub.
+- Stores are private, without exception.
+- Database connections are encrypted and verify the certificate. The API uses a role without schema privileges, never a role created in the Neon console.
 
 ## Review checklist
 

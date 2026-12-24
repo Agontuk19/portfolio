@@ -10,19 +10,20 @@ An ADR records one significant decision, its context and its consequences. Unres
 | [0002](0002-modular-monolith-in-a-monorepo.md) | Modular monolith in a monorepo | Accepted |
 | [0003](0003-frontend-stack.md) | Frontend stack | Accepted |
 | [0004](0004-backend-stack-and-clean-architecture.md) | Backend stack and pragmatic Clean Architecture | Accepted |
-| [0005](0005-google-cloud-with-terraform.md) | Google Cloud managed with Terraform | Accepted |
-| [0006](0006-browser-to-api-communication.md) | Browser reaches the API through Next.js | Accepted |
+| [0005](0005-google-cloud-with-terraform.md) | Google Cloud managed with Terraform | Superseded by 0018 |
+| [0006](0006-browser-to-api-communication.md) | Browser reaches the API through Next.js | Accepted, amended by 0018 |
 | [0007](0007-python-type-and-boundary-checking.md) | Python type and boundary checking | Accepted |
 | [0008](0008-generated-api-types.md) | Generate TypeScript types from OpenAPI | Accepted |
-| [0009](0009-database-access-mode.md) | Synchronous database access with psycopg 3 | Accepted |
+| [0009](0009-database-access-mode.md) | Synchronous database access with psycopg 3 | Accepted, amended by 0018 |
 | [0010](0010-owner-authentication.md) | Owner authentication with server-managed sessions | Accepted, amended by 0014 |
-| [0011](0011-low-cost-private-deployment.md) | Low-cost private deployment | Accepted, extended by 0017 |
-| [0012](0012-content-and-media.md) | Markdown content and proxied media | Accepted, partly superseded by 0015 |
-| [0013](0013-supporting-libraries.md) | Supporting libraries | Accepted |
-| [0014](0014-totp-second-factor.md) | TOTP second factor | Accepted |
+| [0011](0011-low-cost-private-deployment.md) | Low-cost private deployment | Superseded by 0018 |
+| [0012](0012-content-and-media.md) | Markdown content and proxied media | Accepted, partly superseded by 0015, amended by 0018 |
+| [0013](0013-supporting-libraries.md) | Supporting libraries | Accepted, amended by 0018 |
+| [0014](0014-totp-second-factor.md) | TOTP second factor | Accepted, amended by 0018 |
 | [0015](0015-editable-home-and-about.md) | Editable Home and About content | Accepted |
-| [0016](0016-public-repository.md) | Public repository | Accepted |
-| [0017](0017-region-budget-and-entry-point.md) | Region, budget and production entry point | Accepted |
+| [0016](0016-public-repository.md) | Public repository | Accepted, amended by 0018 |
+| [0017](0017-region-budget-and-entry-point.md) | Region, budget and production entry point | Superseded by 0018 |
+| [0018](0018-free-hosting.md) | Free hosting on Vercel and Neon | Accepted |
 
 ## When to write one
 

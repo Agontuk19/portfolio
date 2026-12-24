@@ -9,14 +9,14 @@ The security design for this system. [Security standards](security-standards.md)
 | Dashboard | Password guessing, stolen session, CSRF, stored XSS | Argon2id, TOTP, throttling, opaque sessions, origin checks, CSP |
 | Contact messages | Unauthorized reading, spam, over-retention | Session check, rate limits, 12-month deletion |
 | Site integrity | Injection, compromised dependency | Safe rendering, bound queries, pinned builds |
-| Availability and budget | Request floods, expensive operations | Instance caps, size limits, rate limits |
+| Availability and free allowances | Request floods, expensive operations | Caching, size limits, rate limits |
 
 ## Layers
 
 1. **Entry:** `web` is the only public service. HTTPS only.
-2. **Network and service identity:** `api` accepts internal traffic only, from the `web` service account only.
+2. **Service identity:** Vercel refuses every request to `api` that does not carry the short-lived identity of `web`. The address of `api` is reachable from the internet, so this check is essential.
 3. **Session:** `api` validates the administrator's session on every administrative request.
-4. **Data:** a private database and a role that cannot change the schema.
+4. **Data:** encrypted connections, and a database role that cannot change the schema.
 
 No layer trusts that the one before it worked. In particular, a check in `web` improves navigation, but `api` makes the authorization decision.
 
@@ -50,24 +50,33 @@ sequenceDiagram
 There is one administrator and no public way to create, enroll or recover an account. No default credentials exist: until provisioning is complete, every sign-in fails.
 
 1. **Locally,** the owner runs a command that prompts for the password, creates a random 160-bit TOTP secret and shows it once. The owner adds it to **two devices** they control. The command continues only after a valid code from each, entered in turn.
-2. The command outputs the Argon2id hash and the TOTP secret. The owner adds them to Secret Manager. The plaintext password never leaves the machine. Neither value is written to disk or shell history.
-3. The owner deploys an `api` revision that reads the TOTP secret. `api` refuses to start in a cloud environment without it.
-4. The owner runs the `task` job with the email address. It creates the account from the hash. If an account exists, it stops unless told explicitly to reset, which replaces the email and password and ends every session.
-5. The owner deletes the password hash secret, then signs in to confirm.
+2. The owner saves the TOTP secret in the `api` project as a Vercel secret variable for production only, then releases `api` again. `api` refuses to start in a cloud environment without it.
+3. The command prompts for the production database address and the email address, and creates the account with the Argon2id hash. If an account exists, it stops unless told explicitly to reset, which replaces the email and password and ends every session.
+4. The owner signs in to confirm.
+
+The plaintext password never leaves the machine. The command writes no secret to disk or shell history.
 
 | Situation | Action |
 | --- | --- |
-| Password forgotten | Steps 1 to 5 with reset. This also replaces the TOTP secret. |
+| Password forgotten | Steps 1 to 4 with reset. This also replaces the TOTP secret. |
 | One device broken or replaced, but never out of the owner's control | Sign in with the other. Provision again when convenient, to restore two devices. |
 | One device lost or stolen | Sign in with the other if needed, then provision again promptly. The lost device still holds the secret. |
-| Both devices unavailable | Steps 1 to 5 with reset |
+| Both devices unavailable | Steps 1 to 4 with reset |
 | TOTP secret possibly exposed | The same, immediately. Changing only the password is not enough. |
 
 Do not keep the only backup of the TOTP secret in the password manager that holds the password: one breach would expose both factors.
 
-After a reset, disable the old TOTP secret version. **Never roll `api` back to a revision from before the reset,** because it refers to the disabled secret. Release forward instead. The job records `admin_account_set`, which alerts the owner, so an unexpected reset is noticed.
+**Never roll `api` back to a deployment from before the reset,** because a rollback restores the old TOTP secret. Release forward instead. For the same reason, delete the deployments from before a reset. The command records `admin_account_set`, so an unexpected reset is visible in the dashboard.
 
-**The Google Cloud project is the root of trust:** anyone who can write these secrets and run the job can become the administrator. Only the owner's identity may write them, and that Google account must use strong multi-factor authentication, with a second sign-in method and backup codes stored offline. It is the final recovery key. The `deploy` identity cannot read or write secrets directly, but it can release code that runs with access to them. Protection of `main` and approval of releases are therefore part of authentication security.
+**Three accounts are the root of trust.** Anyone who controls one of them can take over the site:
+
+| Account | Why |
+| --- | --- |
+| Vercel | Holds the secrets and runs the code |
+| Neon | Holds all data, including the account |
+| GitHub | Releases the code that runs with access to the secrets |
+
+Each must use strong multi-factor authentication, a passkey where offered, with recovery codes stored offline. Signing in to Vercel or Neon through GitHub makes GitHub the key to all three, so protect it first. Protection of `main` and approval of releases are part of authentication security.
 
 ### Passwords
 
@@ -102,7 +111,7 @@ After a reset, disable the old TOTP secret version. **Never roll `api` back to a
 | Algorithm | TOTP, RFC 6238: SHA-1, 6 digits, 30 seconds |
 | Accepted steps | Current and one previous |
 | Reuse | Refused. The accepted step must be newer than `last_totp_step`. |
-| Secret | 160 random bits, in Secret Manager |
+| Secret | 160 random bits, in a Vercel secret variable |
 | Required for | Sign-in, and changing the password |
 
 - Always perform the password check, even if the code is wrong, and then return one generic failure. Neither the response nor its timing should reveal which factor failed.
@@ -142,7 +151,7 @@ In one transaction, after the password is verified:
 | First delay of 5 minutes or more | Guessing continues. Provision again. |
 | Successful sign-in after three or more wrong codes | If it was not the owner, treat it as an incident |
 
-Notifications contain no address or credential.
+These are audit events, shown prominently after sign-in. Delivery outside the dashboard is [OQ-6](../decisions/open-questions.md#oq-6-notifications-and-uptime). Notifications contain no address or credential.
 
 ## Authorization
 
@@ -173,19 +182,19 @@ Counters live in PostgreSQL, because instances share no memory. They use fixed w
 | Scope | Limit | When exceeded |
 | --- | --- | --- |
 | Login, per address | 5 failures in 15 minutes | 429 |
-| Login, total | 50 failures in 1 hour | **Alert only** |
+| Login, total | 50 failures in 1 hour | **Audit event only** |
 | Login, wrong codes with a correct password | [Progressive](#account-level-throttling) | Delay of up to 15 minutes, with the generic 401 |
 | Password change | 5 failures in 15 minutes | 429 |
 | Contact, per address | 5 in 1 hour | 429 |
-| Contact, total | 100 in 24 hours | 429 and alert |
+| Contact, total | 100 in 24 hours | 429 and audit event |
 | Page views, per address | 120 in 1 minute | 429, ignored by the page |
 
 - **The total login limit never blocks.** With one account, blocking would let anyone lock the owner out. The password length, hashing cost and second factor make distributed guessing impractical. The delay for wrong codes is safe because only someone with the password can cause it.
 - A wrong code counts the same as a wrong password. Count a login attempt before verifying anything, so that parallel guesses cannot pass together. A success clears that address's counter.
 - Store an HMAC of the address with a secret key, not the address. For IPv6, use the /64 prefix.
 - If counters cannot be read, reject login and contact requests. Drop page views silently.
-- **Client address:** `web` reads `X-Forwarded-For` from the right, skipping the configured number of trusted proxies, because entries on the left can be forged. Verify the real header format in Phase 2, and again when the load balancer is added in Phase 7.
-- These limits do not stop a volumetric attack. Instance caps bound its cost, and only an edge service would absorb it.
+- **Client address:** `web` reads `X-Forwarded-For`, which Vercel overwrites, so a visitor cannot forge it. Verify this in Phase 2. It would no longer hold behind another proxy or on another host.
+- These limits do not stop a volumetric attack. Vercel mitigates common ones, and its attack mode can be switched on by hand. A flood could still use up the free allowance and pause the site, but cannot create a bill.
 
 ## Input validation
 
@@ -244,7 +253,7 @@ The form is the only anonymous write that stores text.
 - Validation, rate limits and a honeypot, as above. No third-party CAPTCHA, which would add tracking. Reconsider if spam gets through.
 - The response is the same whether or not a message was discarded as spam.
 - Nothing is sent to the submitted address, so the form cannot be used to send mail to others.
-- The arrival notice to the owner is a log-based alert that contains no message content.
+- The dashboard shows the number of unread messages. Any outside notification contains no message content.
 - The dashboard shows links in messages as text.
 
 ## File uploads
@@ -252,34 +261,34 @@ The form is the only anonymous write that stores text.
 Only the owner can upload, but the files are still untrusted.
 
 1. `web` checks the session, origin and declared size.
-2. `api` enforces 5 MB while reading, not by trusting the header.
+2. `api` enforces 4 MB while reading, not by trusting the header.
 3. It identifies the type by decoding the image, and accepts only JPEG, PNG and WebP. SVG is refused.
 4. It rejects images over 40 megapixels before decoding all pixels.
 5. It scales the longest side to at most 2,560 pixels and re-encodes to WebP, which removes metadata such as location.
-6. It stores the result under a random name in a private bucket.
+6. It stores the result under a random name in a private store.
 7. `web` serves it with the stored type and `nosniff`.
 
 One image is processed at a time per instance, to bound memory. An image's address is unguessable but not secret: anyone who has it can view it, even if the post is a draft.
 
 ## Secrets
 
-| Secret | Read by |
-| --- | --- |
-| Database password for `portfolio_api` | `api` and the `task` job |
-| Database password for `portfolio_migrate` | `migrate` job |
-| Rate limit HMAC key | `api` and the `task` job |
-| TOTP secret | `api` |
-| Administrator password hash, only during setup or reset | `task` job, through the `api` identity |
+| Secret | Kept in | Used by |
+| --- | --- | --- |
+| Database address for `portfolio_api` | Vercel, `api` project | `api` |
+| Rate limit HMAC key | Vercel, `api` project | `api` |
+| TOTP secret | Vercel, `api` project | `api` |
+| `CRON_SECRET` | Vercel, `api` project | Vercel cron and `api` |
+| Database address for `portfolio_migrate` | GitHub `production` environment | Migration step |
 
-- The `task` job shares the `api` identity, so `api` could also read the administrator password hash. Delete that secret as soon as the job succeeds.
+- All are Vercel secret variables or GitHub environment secrets, which cannot be read back. They are never set for preview deployments, and staging has its own.
 - `web` holds no secret. Its identity comes from the platform.
+- The owner's provisioning and export commands prompt for the database address and never store it.
 - Replace the TOTP secret only through [provisioning](#provisioning-and-recovery).
-- Rotate database passwords and the HMAC key yearly and after any suspected exposure. Services read secrets at startup, so rotation includes a new revision.
-- Pin secret versions in the deployment instead of using `latest`, so that a rollback is predictable.
+- Rotate database passwords, the HMAC key and `CRON_SECRET` yearly and after any suspected exposure. A new value takes effect at the next release.
 
 ## Audit logging
 
-Security events are structured log entries in Cloud Logging. A database table is not justified for one administrator, and the application could alter it.
+Vercel keeps logs for one hour, so security and content events are stored in the `audit_events` table. They are also written to the log.
 
 | Event | Fields |
 | --- | --- |
@@ -291,10 +300,14 @@ Security events are structured log entries in Cloud Logging. A database table is
 | `profile_updated` | |
 | `contact_message_received`, `contact_message_deleted` | ID |
 | `media_uploaded`, `media_deleted` | ID |
+| `export_completed` | |
 
-Google Cloud adds its own audit trail. Changes to secrets are always recorded. **Data access audit logs are enabled for Secret Manager,** so that reads are recorded too. An application compromise cannot alter either. Expected readers are the service identities at startup. The owner reviews reads after any suspicious event, and a read by any other identity raises an alert.
+- Events are kept for 90 days and shown in the dashboard.
+- Throttled attempts are recorded once per address and window, so a flood cannot fill the table.
+- The write happens in its own transaction, so a failed operation is still recorded.
+- **Limits:** `api` can delete these rows, so an attacker who controls the application or Neon could hide their actions. Reads of secrets are not recorded by the free plan. Vercel's activity log and GitHub's security log show changes made in those accounts.
 
-Never log passwords, one-time codes, tokens, cookies, email addresses, plain IP addresses or message content. The platform's own request logs do contain visitor addresses. They are kept for the default 30 days, and the privacy notice says so.
+Never log passwords, one-time codes, tokens, cookies, email addresses, plain IP addresses or message content. The platform's own request logs do contain visitor addresses, and the privacy notice says so.
 
 ## Verification
 
@@ -312,4 +325,4 @@ Never log passwords, one-time codes, tokens, cookies, email addresses, plain IP 
 | Script injection | Playwright tests with hostile Markdown and messages |
 | CSP and headers | Playwright tests against a production build |
 | Hostile uploads | Tests with disguised, oversized and malformed files |
-| API unreachable from the internet | Checked after deployment in Phase 2 |
+| `api` refuses anonymous requests on every address | Checked in Phase 2, and by the smoke test after each release |

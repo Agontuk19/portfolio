@@ -43,8 +43,9 @@ apps/api/
 │   ├── main.py                 Application factory
 │   ├── health.py               Health endpoints
 │   ├── export_openapi.py       Writes the document for type generation
-│   ├── tasks.py                Entry point for maintenance and account jobs
-│   ├── shared/                 Configuration, logging, database, base errors, rate limiting
+│   ├── asgi.py                 Entry point for Vercel (Phase 2)
+│   ├── tasks.py                Commands the owner runs: provisioning and export (Phase 4)
+│   ├── shared/                 Configuration, logging, database, base errors, rate limiting, audit events
 │   └── modules/
 │       └── <module>/           identity, media, portfolio, blog, contact, insights
 │           ├── public.py       The only file other modules may import
@@ -143,7 +144,7 @@ What is never traded away: the hard rules above.
 | `/health/live` | The process responds. Checks no dependencies. |
 | `/health/ready` | The database is reachable. |
 
-Do not make liveness depend on the database: an outage would then restart healthy instances. Avoid paths ending in `z`, because Cloud Run reserves some of them.
+Do not make liveness depend on the database: an outage would then restart healthy instances.
 
 ## Configuration
 
@@ -151,12 +152,12 @@ Settings come from environment variables, parsed once at startup into a typed ob
 
 ## Runtime constraints
 
-Cloud Run shapes the code:
+The code runs as Vercel functions, which shapes it:
 
 - Instances are disposable. Keep no durable state in memory or on disk.
-- CPU may be throttled outside a request. Do not start work that outlives the response.
+- An instance may be frozen or stopped after a response. Do not start work that outlives it.
 - In-memory limits and caches are per instance and are not a global guarantee.
-- Total database connections are instances multiplied by pool size. See [infrastructure](infrastructure.md#database-connections).
+- The number of instances is not under our control. `api` therefore connects through [Neon's pooler](infrastructure.md#database), where session state does not carry over between transactions.
 
 ## Observability
 

@@ -1,6 +1,6 @@
 # ADR-0014: TOTP second factor
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR-0018](0018-free-hosting.md)
 - **Date:** 2026-12-23
 
 Amends [ADR-0010](0010-owner-authentication.md), whose password hashing and session decisions stay in force. The owner approved this decision with a revised approach to account-level throttling, included below.

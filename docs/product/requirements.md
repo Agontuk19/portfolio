@@ -89,6 +89,7 @@ There is no registration and no other role.
 | ADM-10 | Skills | Manage skills and categories |
 | ADM-11 | Media | Upload images with alternative text, and delete unused ones |
 | ADM-12 | Home and About | Edit the introduction, biography, portrait, contact email and links |
+| ADM-13 | Security events | See recent sign-ins, account changes and content changes |
 
 ### Additions to the request
 
@@ -109,7 +110,7 @@ These were not in the owner's original list. The owner confirmed them on review:
 - Sign-in needs the email, password and a current one-time code. It cannot succeed without all three.
 - A failed sign-in never says which of them was wrong.
 - A one-time code works once.
-- Repeated wrong codes with a correct password delay sign-in by at most 15 minutes and notify the owner. Someone without the password cannot cause a delay.
+- Repeated wrong codes with a correct password delay sign-in by at most 15 minutes and are shown to the owner. Someone without the password cannot cause a delay.
 - No page or endpoint can create an account or enroll an authenticator.
 - Sessions end after 60 minutes idle, 12 hours in total, or sign-out.
 - Changing the password requires the current one and a one-time code, and ends all other sessions.
@@ -135,7 +136,7 @@ These were not in the owner's original list. The owner confirmed them on review:
 
 **ADM-8 Messages**
 - Opening a message marks it read. Unread and archived messages can be filtered.
-- The owner is notified that a message arrived, without its content.
+- The dashboard shows how many messages are unread. Notification outside the dashboard is [OQ-6](../decisions/open-questions.md#oq-6-notifications-and-uptime).
 - Messages are deleted automatically 12 months after they arrive.
 
 **ADM-9 Analytics**
@@ -151,12 +152,13 @@ These were not in the owner's original list. The owner confirmed them on review:
 | NFR-3 | Performance | [Core Web Vitals targets](../architecture/frontend-architecture.md#performance) on public pages |
 | NFR-4 | API latency | 95% of warm requests complete within 300 ms, excluding uploads and sign-in |
 | NFR-5 | Availability | Best effort, 99.5% monthly objective, no contractual guarantee |
-| NFR-6 | Recovery | Lose at most 24 hours of data, restore within 4 hours |
+| NFR-6 | Recovery | Lose at most 7 days of data, restore within 4 hours |
 | NFR-7 | Privacy | Personal data is limited to contact messages and the owner's account |
 | NFR-8 | SEO | Metadata, sitemap and structured data on public pages. The dashboard is never indexed. |
 | NFR-9 | Compatibility | Current versions of major browsers. Usable from 320 px wide. |
-| NFR-10 | Operability | A failure can be diagnosed from logs, and a release rolled back within minutes |
-| NFR-11 | Cost | Stays within the budget set in [ADR-0017](../decisions/0017-region-budget-and-entry-point.md) |
+| NFR-10 | Operability | A current failure can be diagnosed from logs, which are kept for one hour. A release can be rolled back within minutes. |
+| NFR-11 | Cost | No monthly fee, and no payment method on the hosting accounts ([ADR-0018](../decisions/0018-free-hosting.md)) |
+| NFR-12 | Use | Personal and non-commercial, as the free hosting requires |
 
 Published content must remain readable without client JavaScript. The contact form should work without it too.
 

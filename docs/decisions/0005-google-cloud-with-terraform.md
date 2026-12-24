@@ -1,6 +1,6 @@
 # ADR-0005: Google Cloud managed with Terraform
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0018](0018-free-hosting.md)
 - **Date:** 2026-12-23
 
 ## Context

@@ -8,7 +8,7 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 | 1 | Scaffolding and quality gates | Empty applications, CI | Complete |
 | 2 | Walking skeleton in the cloud | Deployment pipeline | Planned |
 | 3 | First vertical slice | PUB-3, PUB-4 | Planned |
-| 4 | Owner access and project management | ADM-1, ADM-3, ADM-10, ADM-11 | Planned |
+| 4 | Owner access and project management | ADM-1, ADM-3, ADM-10, ADM-11, ADM-13 | Planned |
 | 5 | Remaining content | PUB-1, 2, 5 to 8; ADM-4 to 7, ADM-12 | Planned |
 | 6 | Contact, analytics and overview | PUB-9; ADM-2, 8, 9 | Planned |
 | 7 | Hardening and launch | Production readiness | Planned |
@@ -56,15 +56,15 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 
 Deploying early exposes infrastructure problems while the application is trivial.
 
-**Before starting:** the owner confirms the cost estimate and the region in [ADR-0017](decisions/0017-region-budget-and-entry-point.md), which is costly to change afterwards.
+**Before starting:** the owner creates the Vercel and Neon accounts without a payment method, turns on multi-factor authentication for both, and opts out of AI model training in Vercel.
 
-- Create the budget alert first. Bootstrap Terraform state and Workload Identity Federation.
-- Provision the network, services, identities, database and secrets.
-- Automate the release flow, including rollback.
-- Add logs, the uptime check and the basic alerts.
-- Verify the assumptions marked for this phase in [infrastructure](architecture/infrastructure.md): usable connections, private access to `api`, manual query access and the client address header.
+- Create both Vercel projects, the Neon project, its roles and the secrets. Write the setup runbook.
+- Add the Vercel entry point for `api`, the pooled database settings, and the service identity in the API client.
+- **Prove that `api` refuses anonymous requests on every address before going further.**
+- Automate the release flow with migrations, approval, release branches and the smoke test.
+- Verify the other assumptions marked for this phase in [infrastructure](architecture/infrastructure.md) and [frontend architecture](architecture/frontend-architecture.md#rendering-and-caching).
 
-**Exit:** a merge reaches production with only an approval, `web` reads through `api` from the database, `api` is proven unreachable from the internet, and a rollback has been rehearsed.
+**Exit:** a merge reaches production with only an approval, `web` reads through `api` from the database, `api` is proven private, and a rollback has been rehearsed.
 
 ## Phase 3: First vertical slice
 
@@ -82,6 +82,7 @@ Projects and skills, from table to public page, using seed data.
 Authentication comes with the first feature that needs it.
 
 - Implement provisioning, sign-in with both factors, sessions, throttling and password change.
+- Store and show audit events. Add the export command, and the notification chosen in [OQ-6](decisions/open-questions.md#oq-6-notifications-and-uptime).
 - Rehearse provisioning and recovery, and turn the procedure into a runbook.
 - Build the dashboard shell and project, skill and media management.
 
@@ -96,22 +97,22 @@ Authentication comes with the first feature that needs it.
 
 ## Phase 6: Contact, analytics and overview
 
-- Add the contact form, message management, notification and retention job.
+- Add the contact form, message management and daily retention.
 - Add page view totals, analytics and the overview.
 
 **Exit:** limits and automatic deletion are proven by tests, and a privacy notice describes what is stored.
 
 ## Phase 7: Hardening and launch
 
-**Before starting:** the owner registers a domain and confirms the load balancer cost ([ADR-0017](decisions/0017-region-budget-and-entry-point.md)).
+**Before starting:** the owner decides whether to register a domain, which costs a yearly fee.
 
 - Review against the security documents and close the findings.
-- Rehearse in staging, restore a backup and write the runbooks.
-- Tune alerts, instance limits and cost.
-- Add the load balancer and connect the domain. Verify HTTPS, HSTS, indexing and social previews.
+- Rehearse in staging, restore an export and write the runbooks.
+- Compare real usage with the free allowances.
+- Connect the domain, if there is one. Verify HTTPS, HSTS, indexing and social previews.
 
 **Exit:** the restore succeeded within target, no critical or high risk is unaddressed, and the site is live on its domain or the owner has chosen to launch without one.
 
 ## After launch
 
-Regular dependency updates, yearly secret rotation and restore tests, periodic access and cost reviews, and improvements based on evidence.
+Regular dependency updates, yearly secret rotation and restore tests, monthly usage checks, weekly exports, periodic access reviews, and improvements based on evidence.
