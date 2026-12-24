@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Logs are public. Never print configuration, plans or data here (ADR-0016).
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services: &database
+      database:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: local-development-only
+          POSTGRES_DB: portfolio
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U portfolio -d portfolio"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &setup-uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          cache-dependency-glob: apps/api/uv.lock
+      - run: uv sync --locked
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy
+      - run: uv run lint-imports
+      - run: uv run pytest --cov
+
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - &setup-pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &install-web
+        run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web format:check
+      - run: pnpm --filter web lint
+      - run: pnpm --filter web typecheck
+      - run: pnpm --filter web test
+      # Runs without a backend or configuration, so it also proves that neither is needed.
+      - run: pnpm --filter web build
+
+  contract:
+    name: Contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup-uv
+      - *setup-pnpm
+      - *install-web
+      - run: pnpm check:contract
+
+  end-to-end:
+    name: End to end
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services: *database
+    steps:
+      - *checkout
+      - *setup-uv
+      - *setup-pnpm
+      - *install-web
+      - run: uv sync --project apps/api --locked
+      - run: pnpm --filter web build
+      - run: pnpm --filter web exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter web test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results
+          path: apps/web/test-results
+          retention-days: 7
+
+  containers:
+    name: Containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      # Built to prove that they build. Images are pushed only by a release.
+      - run: docker build --tag portfolio-api apps/api
+      - run: docker build --tag portfolio-web --file apps/web/Dockerfile .
+      - name: Images do not run as root
+        run: |
+          for image in portfolio-api portfolio-web; do
+            test "$(docker run --rm --entrypoint id "$image" -u)" != "0"
+          done
+
+  # The one check that branch protection requires.
+  required:
+    name: Required checks
+    if: always()
+    needs: [api, web, contract, end-to-end, containers]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

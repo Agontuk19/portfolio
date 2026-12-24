@@ -1,0 +1,33 @@
+"""Alembic environment. Migrations always run against a live database."""
+
+import logging
+
+from alembic import context
+from sqlalchemy import text
+
+from portfolio_api.shared.config import load_settings
+from portfolio_api.shared.database import Base, create_database_engine
+from portfolio_api.shared.logging import configure_logging
+
+
+def run_migrations() -> None:
+    if context.is_offline_mode():
+        raise RuntimeError("Offline migrations are not supported.")
+    settings = load_settings()
+    # Tests run migrations in process and keep their own logging.
+    if not logging.getLogger().hasHandlers():
+        configure_logging(settings.log_level)
+    engine = create_database_engine(settings)
+    with engine.connect() as connection:
+        # Fail rather than block the site while waiting for a lock.
+        connection.execute(text("SET lock_timeout = '5s'"))
+        connection.commit()
+        context.configure(
+            connection=connection, target_metadata=Base.metadata, compare_server_default=True
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+    engine.dispose()
+
+
+run_migrations()

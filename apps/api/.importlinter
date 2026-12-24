@@ -1,0 +1,82 @@
+# Architecture contracts from ADR-0007.
+[importlinter]
+root_package = portfolio_api
+include_external_packages = True
+
+[importlinter:contract:composition]
+name = Shared code never depends on features or composition
+type = layers
+layers =
+    portfolio_api.main
+    portfolio_api.health
+    portfolio_api.shared
+
+[importlinter:contract:errors]
+name = Shared errors are framework-free
+type = forbidden
+source_modules =
+    portfolio_api.shared.errors
+forbidden_modules =
+    fastapi
+    starlette
+    pydantic
+    sqlalchemy
+
+# The contracts below use wildcards or optional layers. They apply from the
+# first module onward, and pass while no module exists.
+[importlinter:contract:domain]
+name = Domain depends on nothing outward and on no framework
+type = forbidden
+source_modules =
+    portfolio_api.modules.*.domain
+forbidden_modules =
+    portfolio_api.modules.*.application
+    portfolio_api.modules.*.infrastructure
+    portfolio_api.modules.*.presentation
+    fastapi
+    starlette
+    pydantic
+    sqlalchemy
+
+[importlinter:contract:application]
+name = Application knows neither HTTP nor persistence
+type = forbidden
+source_modules =
+    portfolio_api.modules.*.application
+forbidden_modules =
+    portfolio_api.modules.*.infrastructure
+    portfolio_api.modules.*.presentation
+    fastapi
+    starlette
+    sqlalchemy
+
+[importlinter:contract:presentation]
+name = Presentation never imports infrastructure directly
+type = forbidden
+# The path through dependencies.py is deliberate.
+allow_indirect_imports = True
+source_modules =
+    portfolio_api.modules.*.presentation
+forbidden_modules =
+    portfolio_api.modules.*.infrastructure
+    portfolio_api.shared.database
+    sqlalchemy
+
+[importlinter:contract:infrastructure]
+name = Infrastructure never imports presentation
+type = forbidden
+source_modules =
+    portfolio_api.modules.*.infrastructure
+forbidden_modules =
+    portfolio_api.modules.*.presentation
+
+[importlinter:contract:graph]
+name = Modules follow the approved dependency graph
+type = layers
+layers =
+    (portfolio_api.modules.identity) | (portfolio_api.modules.insights)
+    (portfolio_api.modules.portfolio) | (portfolio_api.modules.blog) | (portfolio_api.modules.contact)
+    (portfolio_api.modules.media)
+
+# When a module is added, also add a contract that lets others import only its
+# public.py. import-linter needs the module to exist to express that rule.

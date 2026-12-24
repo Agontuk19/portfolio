@@ -1,0 +1,76 @@
+# Lockfiles, .env.example, .python-version, .terraform.lock.hcl and
+# migrations are deliberately NOT ignored: they must be committed.
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*-credentials.json
+service-account*.json
+
+# Node.js and Next.js
+node_modules/
+.pnpm-store/
+.next/
+/apps/web/out/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+pnpm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+
+# Build output
+/apps/*/dist/
+/apps/*/build/
+
+# Test output
+coverage/
+.coverage
+.coverage.*
+htmlcov/
+playwright-report/
+test-results/
+blob-report/
+/apps/web/playwright/.auth/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# Claude Code personal settings
+.claude/settings.local.json
+CLAUDE.local.md
