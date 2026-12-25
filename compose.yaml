@@ -1,4 +1,4 @@
-# Local development only. Production uses Cloud SQL.
+# Local development only. Production uses Neon.
 services:
   database:
     image: postgres:18-alpine

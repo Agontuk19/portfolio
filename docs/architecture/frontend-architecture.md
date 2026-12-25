@@ -48,7 +48,8 @@ Dependencies point one way: `app` → `features` → `components` and `lib`.
 
 - All backend calls go through `lib/api`. Components do not build URLs or call `fetch` on the backend directly.
 - The client refuses redirects, because Vercel [answers a rejected call](infrastructure.md#access-to-api) with one.
-- The client sets a timeout, forwards trace context and turns problem responses into typed errors.
+- The client proves its [identity](infrastructure.md#access-to-api) to a protected API.
+- The client sets a timeout, retries a read once after a failed connection, forwards trace context and turns problem responses into typed errors.
 - Request and response types come from the generated file, never from hand-written copies ([ADR-0008](../decisions/0008-generated-api-types.md)).
 - Mutations use Server Actions. The few Route Handlers are listed in the [API contract](api-contract.md#bff-routes).
 - Treat every Server Action and Route Handler as a public endpoint. Being unlinked is not protection. Administrative ones check the session first.
@@ -61,7 +62,7 @@ Dependencies point one way: `app` → `features` → `components` and `lib`.
 - Administrative reads and anything using a session are never cached.
 - State the caching behavior of every read. Do not rely on framework defaults, which have changed between major versions.
 - **The build must succeed with no backend available.** Do not fetch from the API in `generateStaticParams` or at module level.
-- Revalidation is therefore required for correctness, not a convenience. A test covers it for every kind of content. Confirm in Phase 2 that Vercel applies it to all instances, and whether cached data survives a release.
+- Revalidation is therefore required for correctness, not a convenience. A test covers it for every kind of content. Confirm in Phase 3, with the first cached read, that Vercel applies it to all instances, and whether cached data survives a release.
 - Leave Cache Components and partial prerendering disabled. They are incompatible with the nonce.
 - Images from `/media/` are immutable and cached for a year by browsers and Vercel's CDN.
 

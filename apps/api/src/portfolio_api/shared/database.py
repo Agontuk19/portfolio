@@ -2,13 +2,18 @@
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import MetaData, create_engine
+import certifi
+from sqlalchemy import MetaData, create_engine, make_url
 from sqlalchemy.orm import DeclarativeBase
 
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
     from portfolio_api.shared.config import Settings
+
+# Overrides whatever the address asks for, because Neon's own addresses skip verification.
+# psycopg bundles its own OpenSSL, which does not find the system's certificates.
+VERIFIED_TLS = {"sslmode": "verify-full", "sslrootcert": certifi.where()}
 
 
 class Base(DeclarativeBase):
@@ -25,11 +30,18 @@ class Base(DeclarativeBase):
 
 def create_database_engine(settings: Settings) -> Engine:
     """Create the engine without connecting. The pool size follows ADR-0009."""
+    connect_args: dict[str, object] = {
+        "connect_timeout": 5,
+        # The pooler gives each transaction any server connection, so none may be prepared on one.
+        "prepare_threshold": None,
+    }
+    if settings.is_deployed:
+        connect_args |= VERIFIED_TLS
     return create_engine(
-        str(settings.database_url),
+        make_url(str(settings.database_url)).set(drivername="postgresql+psycopg"),
         pool_size=3,
         max_overflow=1,
         pool_timeout=5,
         pool_pre_ping=True,
-        connect_args={"connect_timeout": 5},
+        connect_args=connect_args,
     )

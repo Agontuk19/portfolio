@@ -7,6 +7,7 @@ include_external_packages = True
 name = Shared code never depends on features or composition
 type = layers
 layers =
+    portfolio_api.asgi | portfolio_api.tasks
     portfolio_api.main
     portfolio_api.health
     portfolio_api.shared

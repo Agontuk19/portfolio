@@ -32,6 +32,12 @@ def _client(database_url: str) -> TestClient:
 
 
 @pytest.fixture(scope="session")
+def database_server() -> str:
+    """User, password, host and port of a server where tests may create databases."""
+    return _SERVER
+
+
+@pytest.fixture(scope="session")
 def migrated_database() -> str:
     """Recreate the test database and build its schema by running every migration."""
     name = sql.Identifier(_TEST_DATABASE)

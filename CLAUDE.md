@@ -8,7 +8,7 @@ Permanent rules for this repository. They apply to every contributor, human or A
 
 A production-oriented, full-stack personal portfolio, built to be maintained for years by a very small team. Quality matters more than speed, and simplicity more than sophistication.
 
-**Current state:** Phase 1 is complete: minimal `apps/api` and `apps/web`, quality gates and CI. There are no portfolio features, database tables, authentication or cloud resources yet. Setup and commands are in the [development workflow](docs/development/development-workflow.md#setup). Check the [roadmap](docs/roadmap.md) for the active phase, and update this paragraph when it changes.
+**Current state:** Phase 2 is in progress. The minimal `apps/api` and `apps/web`, quality gates, CI and the release workflow exist. The hosting is being set up. There are no portfolio features, database tables or authentication yet. Setup and commands are in the [development workflow](docs/development/development-workflow.md#setup). Check the [roadmap](docs/roadmap.md) for the active phase, and update this paragraph when it changes.
 
 ## 2. Before you implement
 

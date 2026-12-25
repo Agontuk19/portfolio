@@ -16,6 +16,7 @@
     "generate:api": "openapi-typescript ../api/openapi.json --output src/lib/api/schema.gen.ts"
   },
   "dependencies": {
+    "@vercel/oidc": "^6.0.8",
     "cn": "^0.5.2",
     "next": "16.5.3",
     "react": "19.3.1",

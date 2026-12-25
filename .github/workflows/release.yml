@@ -1,0 +1,103 @@
+name: Release
+
+# Follows a successful CI run on main, or is started by hand. See docs/architecture/infrastructure.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# One release at a time. While one waits for approval, only the newest later one is kept.
+concurrency:
+  group: release
+
+env:
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  plan:
+    name: Find what changed
+    # A pull request from a fork can also come from a branch called main, hence the event check.
+    # Nothing runs until the production address is configured.
+    if: >-
+      github.ref == 'refs/heads/main' && vars.PRODUCTION_WEB_URL != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      api: ${{ steps.changes.outputs.api }}
+      web: ${{ steps.changes.outputs.web }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changes
+        run: .github/scripts/plan-release.sh "$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+
+  approve:
+    name: Approve and migrate
+    needs: plan
+    if: needs.plan.outputs.api == 'true' || needs.plan.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The owner's approval happens here. Only this environment holds the migration address.
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - if: needs.plan.outputs.api == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          persist-credentials: false
+      - if: needs.plan.outputs.api == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - if: needs.plan.outputs.api == 'true'
+        working-directory: apps/api
+        run: uv sync --locked --no-dev
+      - name: Migrate the database
+        if: needs.plan.outputs.api == 'true'
+        working-directory: apps/api
+        env:
+          PORTFOLIO_ENVIRONMENT: production
+          PORTFOLIO_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: ../../.github/scripts/migrate.sh
+
+  deploy:
+    name: Deploy
+    needs: [plan, approve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # Moves the release branches.
+      statuses: read # Reads the result that Vercel reports.
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: 0
+          # This job runs only the scripts of this repository and needs to push.
+          persist-credentials: true
+      # The API goes first, because the website may need what it adds.
+      - if: needs.plan.outputs.api == 'true'
+        run: .github/scripts/deploy.sh api "$RELEASE_SHA"
+      - if: needs.plan.outputs.web == 'true'
+        run: .github/scripts/deploy.sh web "$RELEASE_SHA"
+      - name: Smoke test
+        env:
+          WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+          API_URL: ${{ secrets.PRODUCTION_API_URL }}
+        run: .github/scripts/smoke-test.sh

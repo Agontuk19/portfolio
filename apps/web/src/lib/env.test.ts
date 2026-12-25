@@ -8,3 +8,8 @@ test.each([undefined, "", "localhost:8000", "ftp://api.test"])("rejects %j", (va
 test("removes a trailing slash", () => {
   expect(readEnv({ API_BASE_URL: "https://api.test/" }).apiBaseUrl).toBe("https://api.test");
 });
+
+test("requires https when deployed", () => {
+  expect(() => readEnv({ API_BASE_URL: "http://api.test", VERCEL: "1" })).toThrow("https");
+  expect(readEnv({ API_BASE_URL: "https://api.test", VERCEL: "1" }).apiNeedsIdentity).toBe(true);
+});

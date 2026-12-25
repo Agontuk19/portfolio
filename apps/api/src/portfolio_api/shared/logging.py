@@ -1,4 +1,4 @@
-"""Structured JSON logging to standard output, in the shape Cloud Logging understands."""
+"""Structured JSON logging to standard output."""
 
 import json
 import logging
@@ -38,5 +38,5 @@ def configure_logging(level: LogLevel) -> None:
         logger = logging.getLogger(name)
         logger.handlers.clear()
         logger.propagate = True
-    # Cloud Run records every request, so an access log would duplicate it.
+    # The platform records every request, so an access log would duplicate it.
     logging.getLogger("uvicorn.access").disabled = True
