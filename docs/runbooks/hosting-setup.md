@@ -33,6 +33,13 @@ The project names matter: releases recognize them in the results that Vercel rep
 
 ## 3. Settings in both Vercel projects
 
+Vercel accepts only a production branch that exists, so create both from `main` first. Creating them from any other branch would block later releases.
+
+```bash
+git fetch origin
+git push origin origin/main:refs/heads/release/api origin/main:refs/heads/release/web
+```
+
 | Where | Setting |
 | --- | --- |
 | Settings → Environments → Production → Branch Tracking | `release/api` or `release/web` |
@@ -50,7 +57,7 @@ In `portfolio-web`, check that Settings → Security → Secure Backend Access w
 
 ## 5. Production configuration
 
-Copy each project's production address, ending in `vercel.app`, from its Domains settings.
+Each project has a production address ending in `vercel.app` under Settings → Domains. Choose a good one for the website there, because visitors will see it, and copy both. Do not use the generated address that contains the team name: Vercel tells search engines to ignore it.
 
 | Where | Name | Value |
 | --- | --- | --- |

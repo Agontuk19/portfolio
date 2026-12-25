@@ -56,7 +56,7 @@ Details are in [infrastructure](../architecture/infrastructure.md).
 | [0006](0006-browser-to-api-communication.md) | Vercel protects `api`, instead of Cloud Run ingress and IAM |
 | [0009](0009-database-access-mode.md) | `api` connects through Neon's pooler, without automatic prepared statements. Concurrency is managed by Vercel. |
 | [0012](0012-content-and-media.md) | Images go to private Vercel Blob storage, up to 4 MB |
-| [0013](0013-supporting-libraries.md) | `vercel-blob` replaces `google-cloud-storage`. `@vercel/oidc` is added to `web`. |
+| [0013](0013-supporting-libraries.md) | `vercel-blob` replaces `google-cloud-storage`. `@vercel/oidc` is added to `web`, and `certifi`, approved by the owner on 2026-12-25, to `api`. |
 | [0014](0014-totp-second-factor.md) | The TOTP secret is a Vercel secret variable. Audit events replace secret access logs. |
 | [0016](0016-public-repository.md) | Releases use release branches. Vercel cron replaces Cloud Scheduler. Images are not pushed or scanned. |
 
