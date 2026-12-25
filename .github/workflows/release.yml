@@ -100,4 +100,5 @@ jobs:
         env:
           WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
           API_URL: ${{ secrets.PRODUCTION_API_URL }}
+          EXPECTED_WEB_RELEASE: ${{ needs.plan.outputs.web == 'true' && env.RELEASE_SHA || '' }}
         run: .github/scripts/smoke-test.sh

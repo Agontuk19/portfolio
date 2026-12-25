@@ -19,3 +19,10 @@ export function readEnv(source: Record<string, string | undefined> = process.env
   }
   return { apiBaseUrl: value.replace(/\/+$/, ""), apiNeedsIdentity: protocol === "https:" };
 }
+
+/** The commit this deployment was built from. Vercel provides it, and it is absent elsewhere. */
+export function readRelease(
+  source: Record<string, string | undefined> = process.env,
+): string | undefined {
+  return source.VERCEL_GIT_COMMIT_SHA;
+}

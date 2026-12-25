@@ -2,7 +2,7 @@
 
 How to create the production environment from nothing, and the settings that exist only in a dashboard. The design is in [infrastructure](../architecture/infrastructure.md).
 
-**Status:** written from the providers' documentation. Not yet followed from start to end.
+**Status:** followed on 2026-12-25 for the first release, and corrected where it was wrong. The rollback has not been rehearsed yet.
 
 **Rules:** never add a payment method. Never paste a password, code or database address into a chat, an issue or a commit.
 
@@ -15,8 +15,9 @@ Create a project with these values:
 | Name | `portfolio` |
 | PostgreSQL version | 18 |
 | Region | AWS Asia Pacific (Singapore) |
-| Database name | `portfolio` |
-| Compute size | Fixed at 0.25 CU, if offered |
+| Database name | Any. Neon's default, `neondb`, works. |
+
+Then open Branches → `production` → Computes → Edit and set both the minimum and maximum size to 0.25 CU. The default range uses the free allowance up to eight times faster.
 
 ## 2. Vercel projects
 
@@ -57,7 +58,7 @@ In `portfolio-web`, check that Settings → Security → Secure Backend Access w
 
 ## 5. Production configuration
 
-Each project has a production address ending in `vercel.app` under Settings → Domains. Choose a good one for the website there, because visitors will see it, and copy both. Do not use the generated address that contains the team name: Vercel tells search engines to ignore it.
+Each project has a production address ending in `vercel.app` under Settings → Domains. The API may have none until its first successful deployment. If so, add a free one there with **Add Existing**. Choose a good one for the website, because visitors will see it, and copy both exactly. Similar addresses belong to other people. Do not use the generated address that contains the team name: Vercel tells search engines to ignore it.
 
 | Where | Name | Value |
 | --- | --- | --- |
@@ -67,7 +68,7 @@ Each project has a production address ending in `vercel.app` under Settings → 
 In GitHub, under Settings → Environments, create `production`:
 
 1. Turn on **Required reviewers** and add yourself. Leave "Prevent self-review" off.
-2. Turn off "Allow administrators to bypass configured protection rules".
+2. Turn off "Allow administrators to bypass configured protection rules", then select **Save protection rules**.
 3. Under Deployment branches and tags, allow only `main`.
 
 Then, under Settings → Secrets and variables → Actions:
@@ -96,7 +97,7 @@ Use an environment secret, not a repository secret, for the migration address.
 
 ## 7. Protect the release branches
 
-In GitHub, under Settings → Rules → Rulesets, create an active branch ruleset `Protect releases` for `release/*`, with **Restrict deletions** and **Block force pushes**.
+In GitHub, under Settings → Rules → Rulesets, create an active branch ruleset `Protect releases` for `release/*`, with **Restrict deletions** and **Block force pushes**. Reopen it afterwards to check that both rules were saved.
 
 ## 8. First release
 
