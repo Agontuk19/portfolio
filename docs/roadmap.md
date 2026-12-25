@@ -58,7 +58,7 @@ Deploying early exposes infrastructure problems while the application is trivial
 
 **Before starting:** the owner creates the Vercel and Neon accounts without a payment method, turns on multi-factor authentication for both, and opts out of AI model training in Vercel.
 
-- Create both Vercel projects, the Neon project, its roles and the secrets. Write the setup runbook.
+- Create both Vercel projects, the Neon project, its roles and the secrets. Follow the [setup runbook](runbooks/hosting-setup.md) and correct it.
 - Add the Vercel entry point for `api`, the pooled database settings, and the service identity in the API client.
 - **Prove that `api` refuses anonymous requests on every address before going further.**
 - Automate the release flow with migrations, approval, release branches and the smoke test.

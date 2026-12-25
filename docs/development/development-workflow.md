@@ -57,7 +57,7 @@ Backend tests recreate a separate `portfolio_test` database and never touch deve
 5. **Implement**, with tests and documentation in the same change.
 6. **Verify** by running the checks and using the feature.
 7. **Open a pull request** and review your own diff first.
-8. **Merge** when CI passes, then confirm the deployment is healthy.
+8. **Merge** when CI passes, approve the release, then confirm that its smoke test passed. See the [runbook](../runbooks/hosting-setup.md#routine-tasks).
 
 ## Branches
 

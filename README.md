@@ -35,6 +35,7 @@ The architecture is a modular monolith in a monorepo, with an independently depl
 | Security | [Architecture](docs/security/security-architecture.md) and [standards](docs/security/security-standards.md) |
 | Process | [Development workflow](docs/development/development-workflow.md) |
 | Code | [Coding standards](docs/development/coding-standards.md) |
+| Operations | [Hosting setup and routine tasks](docs/runbooks/hosting-setup.md) |
 | Tests | [Testing standards](docs/development/testing-standards.md) |
 | Decisions | [Records](docs/decisions/README.md) and [open questions](docs/decisions/open-questions.md) |
 | Plan | [Roadmap](docs/roadmap.md) |

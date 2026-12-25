@@ -1,0 +1,118 @@
+# Runbook: Hosting Setup
+
+How to create the production environment from nothing, and the settings that exist only in a dashboard. The design is in [infrastructure](../architecture/infrastructure.md).
+
+**Status:** written from the providers' documentation. Not yet followed from start to end.
+
+**Rules:** never add a payment method. Never paste a password, code or database address into a chat, an issue or a commit.
+
+## 1. Neon project
+
+Create a project with these values:
+
+| Setting | Value |
+| --- | --- |
+| Name | `portfolio` |
+| PostgreSQL version | 18 |
+| Region | AWS Asia Pacific (Singapore) |
+| Database name | `portfolio` |
+| Compute size | Fixed at 0.25 CU, if offered |
+
+## 2. Vercel projects
+
+Import the GitHub repository twice, giving Vercel access to this repository only:
+
+| Setting | API | Website |
+| --- | --- | --- |
+| Project name | `portfolio-api` | `portfolio-web` |
+| Root directory | `apps/api` | `apps/web` |
+
+Add no environment variables yet. Vercel deploys at once, and that first deployment is expected to fail or show an error.
+
+The project names matter: releases recognize them in the results that Vercel reports.
+
+## 3. Settings in both Vercel projects
+
+Vercel accepts only a production branch that exists, so create both from `main` first. Creating them from any other branch would block later releases.
+
+```bash
+git fetch origin
+git push origin origin/main:refs/heads/release/api origin/main:refs/heads/release/web
+```
+
+| Where | Setting |
+| --- | --- |
+| Settings → Environments → Production → Branch Tracking | `release/api` or `release/web` |
+| Settings → Build and Deployment → Root Directory → Skip deployment | Disabled. Vercel may otherwise skip a release that contains several commits. |
+
+## 4. Protect the API
+
+In `portfolio-api`, under Settings → Deployment Protection:
+
+1. Set Vercel Authentication to **All Deployments** and save.
+2. Under Trusted Sources → Vercel Projects, add `portfolio-web`. Keep only the rule **production → production**.
+3. Leave shareable links, exceptions and automation bypass unused.
+
+In `portfolio-web`, check that Settings → Security → Secure Backend Access with OIDC Federation is on.
+
+## 5. Production configuration
+
+Each project has a production address ending in `vercel.app` under Settings → Domains. Choose a good one for the website there, because visitors will see it, and copy both. Do not use the generated address that contains the team name: Vercel tells search engines to ignore it.
+
+| Where | Name | Value |
+| --- | --- | --- |
+| Vercel `portfolio-api`, production only | `PORTFOLIO_ENVIRONMENT` | `production` |
+| Vercel `portfolio-web`, production only | `API_BASE_URL` | `https://` and the API address |
+
+In GitHub, under Settings → Environments, create `production`:
+
+1. Turn on **Required reviewers** and add yourself. Leave "Prevent self-review" off.
+2. Turn off "Allow administrators to bypass configured protection rules".
+3. Under Deployment branches and tags, allow only `main`.
+
+Then, under Settings → Secrets and variables → Actions:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Repository variable | `PRODUCTION_WEB_URL` | `https://` and the website address |
+| Repository secret | `PRODUCTION_API_URL` | `https://` and the API address. Not a credential, only kept out of public logs. |
+
+## 6. Database roles
+
+Open two pages first: the environment variables of `portfolio-api` in Vercel, and the `production` environment in GitHub. Then, on macOS, from the repository root:
+
+```bash
+uv run --project apps/api python -m portfolio_api.tasks create-database-roles
+```
+
+Paste the connection string from Neon's **Connect** button when asked. The command creates the two [database roles](../architecture/database.md#database-roles) and puts one address at a time on the clipboard:
+
+| Address | Save as |
+| --- | --- |
+| API | Vercel `portfolio-api`: **secret** variable `PORTFOLIO_DATABASE_URL`, production only |
+| Migration | GitHub `production` environment: secret `MIGRATION_DATABASE_URL` |
+
+Use an environment secret, not a repository secret, for the migration address.
+
+## 7. Protect the release branches
+
+In GitHub, under Settings → Rules → Rulesets, create an active branch ruleset `Protect releases` for `release/*`, with **Restrict deletions** and **Block force pushes**.
+
+## 8. First release
+
+1. Merge to `main`, or run the **Release** workflow by hand from the Actions tab.
+2. Open the waiting run, choose **Review deployments** and approve `production`.
+3. The run migrates the database, deploys both projects and runs the smoke test.
+
+If Vercel answers with its earlier failed deployment instead of building, choose **Redeploy** in Vercel, then re-run the failed job.
+
+## Routine tasks
+
+| Task | How |
+| --- | --- |
+| Release | Merge to `main`, then approve the run. Reject a waiting run that a newer one replaces. |
+| Roll back | Vercel project → Deployments → **Instant Rollback**. Only the previous deployment is available. |
+| Release again after a rollback | Choose **Undo Rollback** or promote a deployment first. Until then Vercel builds releases without making them live. |
+| Retry a failed deployment | **Redeploy** in Vercel, then re-run the failed job in GitHub |
+| Replace the database passwords | Repeat step 6, then **Redeploy** `portfolio-api`. The API cannot reach the database in between. |
+| Check protection | Run `.github/scripts/smoke-test.sh` with `WEB_URL` and `API_URL` set |

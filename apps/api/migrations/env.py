@@ -17,6 +17,8 @@ def run_migrations() -> None:
     # Tests run migrations in process and keep their own logging.
     if not logging.getLogger().hasHandlers():
         configure_logging(settings.log_level)
+    if any("-pooler." in (host["host"] or "") for host in settings.database_url.hosts()):
+        raise RuntimeError("Migrations need the direct database address, not the pooled one.")
     engine = create_database_engine(settings)
     with engine.connect() as connection:
         # Fail rather than block the site while waiting for a lock.

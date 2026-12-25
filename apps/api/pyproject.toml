@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
   "alembic>=1.20,<2",
+  "certifi>=2026.1",
   "fastapi>=0.168,<0.169",
   "psycopg[binary]>=3.3,<4",
   "pydantic>=2.14,<3",
@@ -29,6 +30,10 @@ dev = [
 requires = ["uv_build>=0.14,<0.15"]
 build-backend = "uv_build"
 
+[tool.vercel]
+# A file path in module form: Vercel looks for the file from this directory.
+entrypoint = "src.portfolio_api.asgi:app"
+
 [tool.uv]
 # Dependabot runs its own uv, which trails the current release.
 required-version = ">=0.13,<0.15"
@@ -49,6 +54,8 @@ ignore = ["E501", "TRY003"]
 # Import cost does not matter in tests and migrations, so keep their imports plain.
 "tests/**" = ["S101", "TC"]
 "migrations/**" = ["TC"]
+# Commands talk to the person running them.
+"src/portfolio_api/tasks.py" = ["T20"]
 
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-base-classes = ["pydantic.BaseModel", "pydantic_settings.BaseSettings"]

@@ -107,7 +107,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - *checkout
-      # Built to prove that they build. Images are pushed only by a release.
+      # Not deployed. Built so that moving to another host stays possible (ADR-0018).
       - run: docker build --tag portfolio-api apps/api
       - run: docker build --tag portfolio-web --file apps/web/Dockerfile .
       - name: Images do not run as root

@@ -43,8 +43,8 @@ apps/api/
 │   ├── main.py                 Application factory
 │   ├── health.py               Health endpoints
 │   ├── export_openapi.py       Writes the document for type generation
-│   ├── asgi.py                 Entry point for Vercel (Phase 2)
-│   ├── tasks.py                Commands the owner runs: provisioning and export (Phase 4)
+│   ├── asgi.py                 Entry point for Vercel
+│   ├── tasks.py                Commands the owner runs. Provisioning and export follow in Phase 4.
 │   ├── shared/                 Configuration, logging, database, base errors, rate limiting, audit events
 │   └── modules/
 │       └── <module>/           identity, media, portfolio, blog, contact, insights
@@ -67,7 +67,7 @@ apps/api/
 
 ### Composition root
 
-`main.py`, `tasks.py` and each module's `dependencies.py` are the only places that connect layers. `dependencies.py` imports Infrastructure and exposes use cases as FastAPI dependencies. Routers import the provider from `dependencies.py` and see only the use case type. That indirect import is a deliberate exception. A direct import from Presentation to Infrastructure is a violation.
+`main.py`, `asgi.py`, `tasks.py` and each module's `dependencies.py` are the only places that connect layers. `dependencies.py` imports Infrastructure and exposes use cases as FastAPI dependencies. Routers import the provider from `dependencies.py` and see only the use case type. That indirect import is a deliberate exception. A direct import from Presentation to Infrastructure is a violation.
 
 ## Modules
 

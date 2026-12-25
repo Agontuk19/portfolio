@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getVercelOidcToken } from "@vercel/oidc";
 import { readEnv } from "@/lib/env";
 import type { paths } from "./schema.gen";
 
@@ -40,12 +41,36 @@ async function readProblemCode(response: Response): Promise<string> {
   return "unexpected_response";
 }
 
+async function identityHeaders(isNeeded: boolean): Promise<Record<string, string>> {
+  if (!isNeeded) return {};
+  try {
+    return { "x-vercel-trusted-oidc-idp-token": await getVercelOidcToken() };
+  } catch (error) {
+    throw new ApiError(null, "identity_unavailable", { cause: error });
+  }
+}
+
+/** Sends a read, trying once more if the connection fails. A timeout is not repeated. */
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    return fetch(url, init);
+  }
+}
+
 /** Reads from the backend without caching. */
 export async function apiGet<Path extends GetPath>(path: Path): Promise<GetResponse<Path>> {
+  const { apiBaseUrl, apiNeedsIdentity } = readEnv();
+  const headers = await identityHeaders(apiNeedsIdentity);
   let response: Response;
   try {
-    response = await fetch(`${readEnv().apiBaseUrl}${path}`, {
+    response = await fetchWithRetry(`${apiBaseUrl}${path}`, {
       cache: "no-store",
+      headers,
+      // Vercel redirects a rejected call to its sign-in page, which is never an answer.
+      redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (error) {
@@ -54,5 +79,9 @@ export async function apiGet<Path extends GetPath>(path: Path): Promise<GetRespo
   if (!response.ok) {
     throw new ApiError(response.status, await readProblemCode(response));
   }
-  return (await response.json()) as GetResponse<Path>;
+  try {
+    return (await response.json()) as GetResponse<Path>;
+  } catch (error) {
+    throw new ApiError(response.status, "unexpected_response", { cause: error });
+  }
 }

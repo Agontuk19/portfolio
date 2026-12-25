@@ -1,6 +1,6 @@
 # Infrastructure
 
-Vercel and Neon, on free plans, released by GitHub Actions. Rationale and accepted limits: [ADR-0018](../decisions/0018-free-hosting.md). Nothing is provisioned yet.
+Vercel and Neon, on free plans, released by GitHub Actions. Rationale and accepted limits: [ADR-0018](../decisions/0018-free-hosting.md). The code is ready. The [setup runbook](../runbooks/hosting-setup.md) creates the environment.
 
 ## Topology
 
@@ -30,7 +30,7 @@ Everything runs in Singapore, the nearest shared region to the expected visitors
 - `web` production is a Trusted Source of `api` production. It sends its short-lived token in `x-vercel-trusted-oidc-idp-token`. No secret is shared.
 - Vercel answers a rejected call with a sign-in page or a redirect, not a problem response. The API client therefore refuses redirects and treats anything that is not the expected JSON as an error.
 - No shareable link, protection exception or automation bypass secret is created for `api`.
-- Locally, `web` calls `api` without a token. Configuration permits this only when the environment is `local`.
+- `web` sends its identity to an `https` address and never to a plain `http` one, which is for local use and containers. On Vercel it refuses to start with a plain `http` address.
 
 Verify in Phase 2, before any real data exists, that an anonymous request to **every** address of `api` is refused. If this cannot be achieved, stop and use the fallback in ADR-0018.
 
@@ -41,10 +41,11 @@ Verify in Phase 2, before any real data exists, that an anonymous request to **e
 | Version | PostgreSQL 18 |
 | Compute | Fixed at 0.25 CU, the smallest size |
 | Sleep | After 5 idle minutes. This cannot be turned off. |
-| Connections | TLS with certificate verification |
+| Connections | TLS with certificate verification. The applications enforce this, whatever the address says. |
 
 - `api` uses the pooled address. Pooling works per transaction, so session state does not carry over and psycopg's automatic prepared statements are turned off.
-- Migrations and exports use the direct address.
+- Migrations and exports use the direct address. Migrations refuse the pooled one.
+- Trusted certificates come from `certifi`, a required companion of psycopg, whose packaged OpenSSL does not find the system's certificates.
 - Each `api` instance holds at most 4 connections ([ADR-0009](../decisions/0009-database-access-mode.md)). Vercel decides how many instances run. The pooler absorbs the difference.
 - The [database roles](database.md#database-roles) are created with SQL. Roles created in the Neon console are administrators and are never used by the applications.
 
@@ -62,7 +63,7 @@ Check usage monthly in the Neon console.
 ## Configuration
 
 - Each application has a `vercel.json` with its region, function limits, cron job and deployable branches.
-- Settings that exist only in a dashboard are listed in a setup runbook, written in Phase 2.
+- Settings that exist only in a dashboard are listed in the [setup runbook](../runbooks/hosting-setup.md).
 - Sensitive values are Vercel **secret** variables, which cannot be read back. They are set for production only.
 - A variable takes effect at the next deployment. A rollback restores the values of the earlier deployment.
 - Functions time out after 30 seconds. The `web` client times out after 10 seconds, which allows for a sleeping database. It retries reads once after a connection failure and never retries writes.
@@ -96,7 +97,8 @@ flowchart LR
 ```
 
 - Vercel deploys production from `release/api` and `release/web`, never from `main`. Moving one of these branches to the approved commit is what releases it. The branches never receive other commits.
-- **Approval** is a required review on the protected `production` environment, which accepts only `main`. The migration credential is available only there, and is the only production secret in GitHub.
+- Moving a branch works only forward. The workflow waits for the result that Vercel reports on the commit.
+- **Approval** is a required review on the protected `production` environment, which accepts only `main`. The migration credential is available only there, and is the only production credential in GitHub.
 - The workflow's write permission is limited to the job that moves the branches.
 - Releases are independent. If a feature needs both, `api` goes first and `web` follows once Vercel reports that `api` is deployed.
 - GitHub cannot reach `api`, so it is tested through `web`. Smoke tests are read-only.
@@ -132,7 +134,7 @@ Media lives in one private Vercel Blob store. Only `api` can read or write it, a
 
 A Vercel cron job calls `GET /internal/maintenance` on `api` once a day, for [data retention](database.md#retention). It authenticates with `CRON_SECRET`. The same cleanup runs after each successful sign-in, so a missed run is harmless.
 
-Confirm in Phase 2 that the cron job passes the protection of `api`. If not, schedule it on `web`, which forwards the call.
+Confirm when the endpoint is added in Phase 4 that the cron job passes the protection of `api`. If not, schedule it on `web`, which forwards the call.
 
 ## Backup and recovery
 

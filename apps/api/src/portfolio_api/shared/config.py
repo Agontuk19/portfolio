@@ -7,7 +7,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 type Environment = Literal["local", "ci", "staging", "production"]
 type LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
-type DatabaseUrl = Annotated[PostgresDsn, UrlConstraints(allowed_schemes=["postgresql+psycopg"])]
+type DatabaseUrl = Annotated[
+    PostgresDsn,
+    # Hosts hand out plain `postgresql` addresses. The driver is ours to choose.
+    UrlConstraints(allowed_schemes=["postgresql", "postgresql+psycopg"]),
+]
 
 
 class Settings(BaseSettings):

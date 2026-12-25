@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "regions": ["sin1"],
+  "functions": {
+    "src/portfolio_api/asgi.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{tests,migrations}/**"
+    }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "release/api": true,
+      "staging": true
+    }
+  }
+}

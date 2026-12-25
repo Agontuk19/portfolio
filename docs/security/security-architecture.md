@@ -193,7 +193,7 @@ Counters live in PostgreSQL, because instances share no memory. They use fixed w
 - A wrong code counts the same as a wrong password. Count a login attempt before verifying anything, so that parallel guesses cannot pass together. A success clears that address's counter.
 - Store an HMAC of the address with a secret key, not the address. For IPv6, use the /64 prefix.
 - If counters cannot be read, reject login and contact requests. Drop page views silently.
-- **Client address:** `web` reads `X-Forwarded-For`, which Vercel overwrites, so a visitor cannot forge it. Verify this in Phase 2. It would no longer hold behind another proxy or on another host.
+- **Client address:** `web` reads `X-Forwarded-For`, which Vercel overwrites, so a visitor cannot forge it. Verify this in Phase 4, before the first rate limit relies on it. It would no longer hold behind another proxy or on another host.
 - These limits do not stop a volumetric attack. Vercel mitigates common ones, and its attack mode can be switched on by hand. A flood could still use up the free allowance and pause the site, but cannot create a bill.
 
 ## Input validation
