@@ -5,6 +5,9 @@ import logging
 from alembic import context
 from sqlalchemy import text
 
+# Importing the models registers their tables with the metadata.
+from portfolio_api.modules.media.infrastructure import models as _media_models  # noqa: F401
+from portfolio_api.modules.portfolio.infrastructure import models as _portfolio_models  # noqa: F401
 from portfolio_api.shared.config import load_settings
 from portfolio_api.shared.database import Base, create_database_engine
 from portfolio_api.shared.logging import configure_logging

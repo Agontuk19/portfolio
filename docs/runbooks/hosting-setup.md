@@ -64,6 +64,8 @@ Each project has a production address ending in `vercel.app` under Settings → 
 | --- | --- | --- |
 | Vercel `portfolio-api`, production only | `PORTFOLIO_ENVIRONMENT` | `production` |
 | Vercel `portfolio-web`, production only | `API_BASE_URL` | `https://` and the API address |
+| Vercel `portfolio-web`, production only | `GITHUB_LOGIN` | Your GitHub account name |
+| Vercel `portfolio-web`, production only, **sensitive** | `GITHUB_TOKEN` | A fine-grained token from GitHub → Settings → Developer settings → Personal access tokens, with **Public repositories** access and no permissions. Give it an expiry date and note it, because the GitHub section disappears when the token expires. |
 
 In GitHub, under Settings → Environments, create `production`:
 
@@ -95,15 +97,22 @@ Paste the connection string from Neon's **Connect** button when asked. The comma
 
 Use an environment secret, not a repository secret, for the migration address.
 
-## 7. Protect the release branches
+## 7. Image store
+
+In Vercel, under Storage → **Create** → **Blob**, create a store named `portfolio-media` with access **Private** and region **Singapore (sin1)**. Neither can change later.
+
+On the store's **Projects** tab, select **Connect to Project**, choose `portfolio-api` and production only, and tick **Add a read-write token env var to this connection**. Vercel adds `BLOB_STORE_ID` for the API, which uses short-lived OIDC tokens. The long-lived `BLOB_READ_WRITE_TOKEN` is for the import command on your machine. Copy it from the project's environment variables when the command asks, and never save it anywhere else.
+
+## 8. Protect the release branches
 
 In GitHub, under Settings → Rules → Rulesets, create an active branch ruleset `Protect releases` for `release/*`, with **Restrict deletions** and **Block force pushes**. Reopen it afterwards to check that both rules were saved.
 
-## 8. First release
+## 9. First release
 
 1. Merge to `main`, or run the **Release** workflow by hand from the Actions tab.
 2. Open the waiting run, choose **Review deployments** and approve `production`.
 3. The run migrates the database, deploys both projects and runs the smoke test.
+4. The first release with content needs the [image store](#7-image-store) beforehand. Afterwards, run **Update content** from the [routine tasks](#routine-tasks). Until then the website shows only a welcome.
 
 If Vercel answers with its earlier failed deployment instead of building, choose **Redeploy** in Vercel, then re-run the failed job.
 
@@ -117,3 +126,12 @@ If Vercel answers with its earlier failed deployment instead of building, choose
 | Retry a failed deployment | **Redeploy** in Vercel, then re-run the failed job in GitHub |
 | Replace the database passwords | Repeat step 6, then **Redeploy** `portfolio-api`. The API cannot reach the database in between. |
 | Check protection | Run `.github/scripts/smoke-test.sh` with `WEB_URL` and `API_URL` set |
+| Update content | Release first if the file needs a new migration. Then, from the repository root, run `uv run --project apps/api python -m portfolio_api.tasks import-content content/<file>.json --production` and paste the API database address and `BLOB_READ_WRITE_TOKEN` from `portfolio-api` when asked. The website caches API data for a day, so [clear its cache](#clearing-the-website-cache) to show the change at once. See [content files](../development/development-workflow.md#content-files). |
+
+## Clearing the website cache
+
+Not rehearsed yet. The steps are from [Vercel's documentation](https://vercel.com/docs/data-cache).
+
+1. In `portfolio-web`, open **CDN** → **Caches**.
+2. Under **Purge cache**, select **All content**, and as the layer **Runtime and Data Cache**.
+3. Select **Purge** and confirm. The next visit reads the current content.

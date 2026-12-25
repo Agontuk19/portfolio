@@ -3,10 +3,13 @@
 from typing import TYPE_CHECKING
 
 import certifi
+from fastapi import Request  # noqa: TC002 -- FastAPI reads dependency annotations at runtime
 from sqlalchemy import MetaData, create_engine, make_url
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from sqlalchemy import Engine
 
     from portfolio_api.shared.config import Settings
@@ -45,3 +48,15 @@ def create_database_engine(settings: Settings) -> Engine:
         pool_pre_ping=True,
         connect_args=connect_args,
     )
+
+
+def create_session_factory(engine: Engine) -> sessionmaker[Session]:
+    # Results stay readable after commit, when the use case maps them to its own types.
+    return sessionmaker(engine, expire_on_commit=False)
+
+
+def request_session(request: Request) -> Iterator[Session]:
+    """One session per request, closed afterwards. Use cases decide when to commit."""
+    factory: sessionmaker[Session] = request.app.state.session_factory
+    with factory() as session:
+        yield session

@@ -6,9 +6,16 @@ from typing import TYPE_CHECKING, Any
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException
 
-from portfolio_api.shared.errors import AppError, UnavailableError
+from portfolio_api.shared.errors import (
+    AppError,
+    InvalidContentError,
+    NotFoundError,
+    UnavailableError,
+)
 
 if TYPE_CHECKING:
     from fastapi import FastAPI, Request
@@ -16,8 +23,12 @@ if TYPE_CHECKING:
 MEDIA_TYPE = "application/problem+json"
 
 _STATUS_BY_ERROR: dict[type[AppError], HTTPStatus] = {
+    InvalidContentError: HTTPStatus.UNPROCESSABLE_ENTITY,
+    NotFoundError: HTTPStatus.NOT_FOUND,
     UnavailableError: HTTPStatus.SERVICE_UNAVAILABLE,
 }
+# Seconds a client should wait before retrying when the database is out of reach.
+_RETRY_AFTER = "5"
 _CODE_BY_STATUS = {
     HTTPStatus.NOT_FOUND: "not_found",
     HTTPStatus.METHOD_NOT_ALLOWED: "method_not_allowed",
@@ -77,8 +88,21 @@ def document_problems(app: FastAPI) -> None:
 def install_problem_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     def handle_app_error(_: Request, error: AppError) -> JSONResponse:
-        status = _STATUS_BY_ERROR.get(type(error), HTTPStatus.INTERNAL_SERVER_ERROR)
+        status = next(
+            (code for kind, code in _STATUS_BY_ERROR.items() if isinstance(error, kind)),
+            HTTPStatus.INTERNAL_SERVER_ERROR,
+        )
         return _respond(status, error.code, error.detail)
+
+    @app.exception_handler(OperationalError)
+    @app.exception_handler(PoolTimeoutError)
+    def handle_database_unavailable(_: Request, __: Exception) -> JSONResponse:
+        # The driver's message can contain the address, so it is not repeated.
+        response = _respond(
+            HTTPStatus.SERVICE_UNAVAILABLE, UnavailableError.code, "The database is unavailable."
+        )
+        response.headers["Retry-After"] = _RETRY_AFTER
+        return response
 
     @app.exception_handler(RequestValidationError)
     def handle_validation_error(_: Request, error: RequestValidationError) -> JSONResponse:

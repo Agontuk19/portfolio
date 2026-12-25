@@ -26,8 +26,23 @@ _TEST_DATABASE = "portfolio_test"
 _UNREACHABLE_URL = "postgresql+psycopg://nobody@127.0.0.1:1/none"
 
 
-def _client(database_url: str) -> TestClient:
-    settings = Settings(environment="ci", database_url=PostgresDsn(database_url))
+SEED_FILE = Path(__file__).parents[1] / "seed" / "development.json"
+_CONTENT_TABLES = (
+    "project_skills, projects, skills, skill_categories, site_profile, "
+    "experience_event_photos, experience_events, experiences, media_assets"
+)
+
+
+def ci_settings(database_url: str, media_directory: Path) -> Settings:
+    return Settings(
+        environment="ci",
+        database_url=PostgresDsn(database_url),
+        media_directory=media_directory,
+    )
+
+
+def _client(database_url: str, media_directory: Path) -> TestClient:
+    settings = ci_settings(database_url, media_directory)
     return TestClient(build_app(settings), raise_server_exceptions=False)
 
 
@@ -57,12 +72,36 @@ def migrated_database() -> str:
 
 
 @pytest.fixture
-def client(migrated_database: str) -> Iterator[TestClient]:
-    with _client(migrated_database) as test_client:
+def media_directory(tmp_path: Path) -> Path:
+    return tmp_path / "media"
+
+
+@pytest.fixture
+def empty_database(migrated_database: str) -> str:
+    """The migrated database with no content, so each test starts from the same state."""
+    with psycopg.connect(migrated_database.replace("+psycopg", "")) as connection:
+        connection.execute(f"TRUNCATE {_CONTENT_TABLES} CASCADE")
+    return migrated_database
+
+
+@pytest.fixture
+def seed_file() -> Path:
+    return SEED_FILE
+
+
+@pytest.fixture
+def settings(empty_database: str, media_directory: Path) -> Settings:
+    """Settings for an empty database, with images kept in a temporary folder."""
+    return ci_settings(empty_database, media_directory)
+
+
+@pytest.fixture
+def client(empty_database: str, media_directory: Path) -> Iterator[TestClient]:
+    with _client(empty_database, media_directory) as test_client:
         yield test_client
 
 
 @pytest.fixture
-def client_without_database() -> Iterator[TestClient]:
-    with _client(_UNREACHABLE_URL) as test_client:
+def client_without_database(tmp_path: Path) -> Iterator[TestClient]:
+    with _client(_UNREACHABLE_URL, tmp_path) as test_client:
         yield test_client

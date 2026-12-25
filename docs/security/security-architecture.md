@@ -270,6 +270,17 @@ Only the owner can upload, but the files are still untrusted.
 
 One image is processed at a time per instance, to bound memory. An image's address is unguessable but not secret: anyone who has it can view it, even if the post is a draft.
 
+### The resume
+
+The one document is the owner's resume, a PDF. The owner approved this exception to images-only on 2026-12-25. It arrives only through the owner's import command, never through an upload endpoint.
+
+1. `api` accepts at most 5 MB, and only a file that starts with the PDF signature and ends with its end marker.
+2. Its file name becomes part of a response header, so it is limited to letters, digits, `.`, `-` and `_`, ending in `.pdf`.
+3. It is stored unchanged, under a name derived from its content, in the same private store. The owner controls what it says, including its metadata.
+4. `web` serves it as `application/pdf`, with `nosniff` and `Content-Disposition: inline`. It is not sandboxed with a policy header, because browsers' PDF viewers then refuse to show it.
+
+Anything in the resume is public. The owner chose to publish it with a phone number.
+
 ## Secrets
 
 | Secret | Kept in | Used by |

@@ -15,3 +15,15 @@ class UnavailableError(AppError):
     """A dependency the request needs cannot be used right now."""
 
     code = "unavailable"
+
+
+class NotFoundError(AppError):
+    """The resource does not exist or, for visitors, is not published."""
+
+    code = "not_found"
+
+
+class InvalidContentError(AppError):
+    """Input broke a rule that only the application can check."""
+
+    code = "validation_error"

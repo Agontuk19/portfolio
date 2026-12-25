@@ -20,7 +20,10 @@ Create the database schema, from `apps/api`:
 
 ```bash
 uv run alembic upgrade head
+uv run python -m portfolio_api.tasks import-content seed/development.json
 ```
+
+The second command loads synthetic content, with images stored in `apps/api/.media`. Run it again at any time to reset that content.
 
 Then run each application in its own terminal:
 
@@ -29,7 +32,7 @@ Then run each application in its own terminal:
 | API | `apps/api` | `uv run uvicorn --factory portfolio_api.main:create_app --reload` | <http://localhost:8000/docs> |
 | Web | root | `pnpm --filter web dev` | <http://localhost:3000> |
 
-The home page should say "All systems are available."
+The home page should show the synthetic profile, "Sam Example".
 
 ## Everyday commands
 
@@ -44,9 +47,18 @@ From the repository root:
 | `uv run --project apps/api ruff format apps/api` | Format the backend |
 | `pnpm --filter web exec playwright install --only-shell chromium` | Install the test browser, once |
 | `pnpm --filter web build`, then `pnpm --filter web test:e2e` | End-to-end tests against a production build |
+| `uv run --project apps/api python -m portfolio_api.tasks import-content <file>` | Replace local projects, skills, experience and the profile with a [content file](#content-files) |
 | `docker compose down` | Stop the database. Adding `--volumes` also deletes its data. |
 
-Backend tests recreate a separate `portfolio_test` database and never touch development data.
+Backend tests recreate a separate `portfolio_test` database, and end-to-end tests a `portfolio_e2e` database with the synthetic seed. Neither touches development data.
+
+## Content files
+
+Until the dashboard arrives in Phase 4, projects, skills, experience and the profile come from a JSON file that the import command applies. [`apps/api/seed/development.json`](../../apps/api/seed/development.json) shows every field, with image and resume paths relative to the file. The resume is a PDF, and its file name is the one visitors' browsers offer when they save it. List order is display order.
+
+The command validates the whole file first, then replaces everything in one transaction: whatever the file leaves out is deleted, and a failure changes nothing. Running it twice changes nothing. A project's `published_at` is set when it is first published and kept after that.
+
+Keep real content in `content/` at the repository root. Git ignores that folder, because unpublished content must never be committed. Importing to production is a [routine task](../runbooks/hosting-setup.md#routine-tasks).
 
 ## Making a change
 

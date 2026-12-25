@@ -1,8 +1,16 @@
+import os from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const isCI = Boolean(process.env.CI);
+const server =
+  process.env.PORTFOLIO_TEST_DATABASE_SERVER ?? "portfolio:local-development-only@localhost:5432";
 
-/** Runs against a production build. PostgreSQL must be running and `pnpm build` done. */
+/**
+ * Runs against a production build. PostgreSQL must be running and `pnpm build` done.
+ * The API starts on its own database, recreated with the synthetic seed, so that
+ * development content is never replaced.
+ */
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: isCI,
@@ -16,17 +24,18 @@ export default defineConfig({
   webServer: [
     {
       command:
+        "uv run --project ../api python ../api/tests/prepare_e2e_database.py && " +
         "uv run --project ../api uvicorn --factory portfolio_api.main:create_app --port 8100",
       url: "http://localhost:8100/health/ready",
       env: {
         PORTFOLIO_ENVIRONMENT: "ci",
-        PORTFOLIO_DATABASE_URL:
-          process.env.PORTFOLIO_DATABASE_URL ??
-          "postgresql+psycopg://portfolio:local-development-only@localhost:5432/portfolio",
+        PORTFOLIO_DATABASE_URL: `postgresql+psycopg://${server}/portfolio_e2e`,
+        PORTFOLIO_MEDIA_DIRECTORY: path.join(os.tmpdir(), "portfolio-e2e-media"),
       },
     },
     {
-      command: "pnpm start",
+      // The data cache outlives the server, and the database above is new on every run.
+      command: "rm -rf .next/standalone/apps/web/.next/cache && pnpm start",
       url: "http://localhost:3100",
       env: { API_BASE_URL: "http://localhost:8100", PORT: "3100", HOSTNAME: "localhost" },
     },

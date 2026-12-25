@@ -77,7 +77,7 @@ Clients branch on `code`, never on text. `errors` appears only for validation. F
 | 404 | `not_found` | Missing or, on public endpoints, not published |
 | 409 | `slug_taken`, `name_taken`, `doi_taken`, `slug_locked`, `in_use` | Conflict with current state |
 | 413 | `payload_too_large` | Body or file is too large |
-| 415 | `unsupported_media_type` | Not an accepted image type |
+| 415 | `unsupported_media_type` | Not an accepted image type, or a resume that is not a PDF |
 | 422 | `validation_error`, `not_publishable`, `reauthentication_failed` | Invalid fields, incomplete for publication, or a wrong password or code when changing the password |
 | 429 | `rate_limited` | Includes `Retry-After` in seconds |
 | 500 | `internal_error` | Unexpected. No details. |
@@ -94,6 +94,7 @@ A name in *italics* is computed and is not a column. `?` marks a nullable field.
 | Schema | Fields |
 | --- | --- |
 | `Image` | `id`, *url* (`/media/{id}`), `alt_text`, `width`, `height` |
+| `Document` | `id`, *url* (`/media/{id}`) |
 | `SkillRef` | `slug`, `name` |
 | `TagRef` | `slug`, `name` |
 | `ProfileLink` | *label* (1 to 60 characters), *url* (link, at most 2,048 characters) |
@@ -102,12 +103,13 @@ A name in *italics* is computed and is not a column. `?` marks a nullable field.
 
 | Schema | Fields |
 | --- | --- |
-| `Profile` | `display_name`, `headline`, `home_intro_markdown?`, `about_markdown?`, `location?`, `public_email?`, `links` (`ProfileLink[]`), `updated_at`, *portrait?* (`Image`) |
-| `ProjectSummary` | `slug`, `title`, `summary`, `role?`, `repository_url?`, `demo_url?`, `started_on?`, `ended_on?`, `is_featured`, `published_at`, *cover?* (`Image`), *skills* (`SkillRef[]`) |
+| `Profile` | `display_name`, `headline`, `roles` (`string[]`), `home_intro_markdown?`, `about_markdown?`, `location?`, `public_email?`, `links` (`ProfileLink[]`), `research` (objects with `title` and `status`), `updated_at`, *portrait?* (`Image`), *resume?* (`Document`) |
+| `ProjectSummary` | `slug`, `title`, `summary`, `area?`, `role?`, `repository_url?`, `demo_url?`, `started_on?`, `ended_on?`, `is_featured`, `published_at`, *cover?* (`Image`), *skills* (`SkillRef[]`) |
 | `ProjectDetail` | `ProjectSummary` and `body_markdown?`, `updated_at` |
 | `SkillGroup` | *category* (name), *skills* (`SkillRef[]`) |
 | `Publication` | `id`, `title`, `authors`, `publication_type`, `venue?`, `publication_year`, `publication_month?`, `abstract?`, `doi?`, `url?`, `pdf_url?`, `code_url?`, `bibtex?`, `is_featured` |
-| `Experience` | `id`, `organization`, `organization_url?`, `role`, `employment_type`, `location?`, `started_on`, `ended_on?`, `description_markdown?` |
+| `Experience` | `id`, `organization`, `organization_url?`, `role`, `employment_type`, `location?`, `started_on`, `ended_on?`, `description_markdown?`, *events* (`ExperienceEvent[]`, in the owner's order) |
+| `ExperienceEvent` | `title`, `format`, `venue?`, `started_on?`, `ended_on?`, `description_markdown?`, *photos* (`Image[]`) |
 | `Education` | `id`, `institution`, `institution_url?`, `qualification`, `field_of_study?`, `location?`, `grade?`, `started_on`, `ended_on?`, `description_markdown?` |
 | `PostSummary` | `slug`, `title`, `summary`, `published_at`, `updated_at`, *cover?* (`Image`), *tags* (`TagRef[]`) |
 | `PostDetail` | `PostSummary` and `body_markdown` |
@@ -117,8 +119,8 @@ A name in *italics* is computed and is not a column. `?` marks a nullable field.
 
 | Schema | Fields |
 | --- | --- |
-| `ProfileInput` | `display_name`, `headline`, `home_intro_markdown?`, `about_markdown?`, `portrait_media_id?`, `location?`, `public_email?`, `links` (at most 12 `ProfileLink`) |
-| `ProjectInput` | `slug`, `title`, `summary`, `body_markdown?`, `role?`, `repository_url?`, `demo_url?`, `cover_media_id?`, `started_on?`, `ended_on?`, `is_featured`, `sort_order`, *skill_ids* (ordered, unique, at most 30) |
+| `ProfileInput` | `display_name`, `headline`, `roles` (at most 5, each at most 40 characters), `home_intro_markdown?`, `about_markdown?`, `portrait_media_id?`, `location?`, `public_email?`, `resume_media_id?` (a PDF), `links` (at most 12 `ProfileLink`), `research` (at most 10, titles of at most 200 characters and statuses of at most 40) |
+| `ProjectInput` | `slug`, `title`, `summary`, `body_markdown?`, `area?`, `role?`, `repository_url?`, `demo_url?`, `cover_media_id?`, `started_on?`, `ended_on?`, `is_featured`, `sort_order`, *skill_ids* (ordered, unique, at most 30) |
 | `PublicationInput` | `title`, `authors` (1 to 100 names of at most 120 characters), `publication_type`, `venue?`, `publication_year`, `publication_month?`, `abstract?`, `doi?`, `url?`, `pdf_url?`, `code_url?`, `bibtex?`, `is_featured` |
 | `ExperienceInput` | All `Experience` fields except `id` |
 | `EducationInput` | All `Education` fields except `id` |
@@ -156,7 +158,7 @@ Access level: **Service**.
 | `GET /posts` | `tag`, paging | 200, page of `PostSummary` | Newest first |
 | `GET /posts/{slug}` | | 200 `PostDetail` | 404 |
 | `GET /tags` | | 200, all `TagCount` | Only tags with published posts |
-| `GET /media/{id}/content` | | 200, image bytes | 404. `Cache-Control: public, max-age=31536000, immutable` |
+| `GET /media/{id}/content` | | 200, image or PDF bytes | 404. A PDF also gets `Content-Disposition: inline` with its stored file name. `Cache-Control: public, max-age=31536000, s-maxage=31536000, immutable`. Vercel's CDN caches only responses with `s-maxage`. |
 | `POST /contact-messages` | | 204 | 429 |
 | `POST /page-views` | | 204 | 429 |
 
@@ -206,7 +208,7 @@ Access level: **Session**. All paths begin with `/admin`.
 | Method and path | Request | Success | Errors |
 | --- | --- | --- | --- |
 | `GET /admin/profile` | | 200 `AdminProfile` | 404 until first saved, when the dashboard shows an empty form |
-| `PUT /admin/profile` | `ProfileInput` | 200 `AdminProfile` | An unknown `portrait_media_id` is a 422 field error |
+| `PUT /admin/profile` | `ProfileInput` | 200 `AdminProfile` | An unknown `portrait_media_id`, or a `resume_media_id` that is not a PDF, is a 422 field error |
 
 `PUT` creates the profile if it does not exist. There is no delete.
 
@@ -270,7 +272,7 @@ Browser-facing addresses belong to the frontend. Most mutations are Server Actio
 
 | Route | Purpose |
 | --- | --- |
-| `GET /media/{id}` | Streams an image from the API and keeps its cache headers |
+| `GET /media/{id}` | Streams an image or the resume from the API and keeps its cache headers and file name |
 | `POST /api/page-views` | Receives the page view beacon |
 | `POST /api/admin/media` | Receives image uploads, which exceed the default Server Action limit |
 | `GET /feed.xml` | RSS feed |
