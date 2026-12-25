@@ -2,7 +2,7 @@
 
 Decisions only the repository owner can make. When one is resolved, record it in an ADR if it meets the [criteria](README.md#when-to-write-one), then remove it here. Identifiers are not reused.
 
-**No question blocks Phase 2.**
+**No question blocks Phase 3.**
 
 | ID | Question | Needed before | Default if unanswered |
 | --- | --- | --- | --- |

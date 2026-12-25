@@ -4,7 +4,7 @@ A production-oriented personal portfolio: a Next.js frontend, a FastAPI backend 
 
 ## Status
 
-**Scaffolding complete, features not started.** Both applications run and are connected, with quality gates in CI. There is no portfolio content yet. The next steps are in the [roadmap](docs/roadmap.md).
+**Deployed, features not started.** Both applications run in production and are connected, with quality gates in CI and an approved release for every change. There is no portfolio content yet. The next steps are in the [roadmap](docs/roadmap.md).
 
 To run it, follow the [setup instructions](docs/development/development-workflow.md#setup).
 
