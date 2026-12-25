@@ -2,7 +2,7 @@
 
 How to create the production environment from nothing, and the settings that exist only in a dashboard. The design is in [infrastructure](../architecture/infrastructure.md).
 
-**Status:** followed on 2026-12-25 for the first release, and corrected where it was wrong. The rollback has not been rehearsed yet.
+**Status:** followed on 2026-12-25 for the first release, and corrected where it was wrong. The rollback was rehearsed the same day.
 
 **Rules:** never add a payment method. Never paste a password, code or database address into a chat, an issue or a commit.
 
@@ -112,8 +112,8 @@ If Vercel answers with its earlier failed deployment instead of building, choose
 | Task | How |
 | --- | --- |
 | Release | Merge to `main`, then approve the run. Reject a waiting run that a newer one replaces. |
-| Roll back | Vercel project → Deployments → **Instant Rollback**. Only the previous deployment is available. |
-| Release again after a rollback | Choose **Undo Rollback** or promote a deployment first. Until then Vercel builds releases without making them live. |
+| Roll back | Vercel project → Deployments → **⋯** on the previous deployment → **Instant Rollback**. Only that one is available. Afterwards, the smoke test's version check fails until the rollback is undone. |
+| Release again after a rollback | First choose **⋯** → **Promote** on the newest deployment. Until then Vercel builds releases without making them live. |
 | Retry a failed deployment | **Redeploy** in Vercel, then re-run the failed job in GitHub |
 | Replace the database passwords | Repeat step 6, then **Redeploy** `portfolio-api`. The API cannot reach the database in between. |
 | Check protection | Run `.github/scripts/smoke-test.sh` with `WEB_URL` and `API_URL` set |

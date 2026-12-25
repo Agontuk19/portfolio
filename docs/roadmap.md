@@ -6,7 +6,7 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 | --- | --- | --- | --- |
 | 0 | Foundation and specification | Documents | Complete |
 | 1 | Scaffolding and quality gates | Empty applications, CI | Complete |
-| 2 | Walking skeleton in the cloud | Deployment pipeline | Planned |
+| 2 | Walking skeleton in the cloud | Deployment pipeline | Complete |
 | 3 | First vertical slice | PUB-3, PUB-4 | Planned |
 | 4 | Owner access and project management | ADM-1, ADM-3, ADM-10, ADM-11, ADM-13 | Planned |
 | 5 | Remaining content | PUB-1, 2, 5 to 8; ADM-4 to 7, ADM-12 | Planned |
@@ -58,11 +58,13 @@ Deploying early exposes infrastructure problems while the application is trivial
 
 **Before starting:** the owner creates the Vercel and Neon accounts without a payment method, turns on multi-factor authentication for both, and opts out of AI model training in Vercel.
 
-- Create both Vercel projects, the Neon project, its roles and the secrets. Follow the [setup runbook](runbooks/hosting-setup.md) and correct it.
-- Add the Vercel entry point for `api`, the pooled database settings, and the service identity in the API client.
-- **Prove that `api` refuses anonymous requests on every address before going further.**
-- Automate the release flow with migrations, approval, release branches and the smoke test.
-- Verify the other assumptions marked for this phase in [infrastructure](architecture/infrastructure.md) and [frontend architecture](architecture/frontend-architecture.md#rendering-and-caching).
+- [x] Create both Vercel projects, the Neon project, its roles and the secrets. Follow the [setup runbook](runbooks/hosting-setup.md) and correct it.
+- [x] Add the Vercel entry point for `api`, the pooled database settings, and the service identity in the API client.
+- [x] **Prove that `api` refuses anonymous requests on every address before going further.**
+- [x] Automate the release flow with migrations, approval, release branches and the smoke test.
+- [x] Rehearse a rollback and the return to the newer release.
+
+Checks that need a feature to exist moved to the phase that adds it: cache revalidation to Phase 3, the visitor's address and the scheduled job to Phase 4.
 
 **Exit:** a merge reaches production with only an approval, `web` reads through `api` from the database, `api` is proven private, and a rollback has been rehearsed.
 
