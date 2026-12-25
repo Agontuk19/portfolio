@@ -5,6 +5,7 @@ import secrets
 import subprocess
 import sys
 from getpass import getpass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import psycopg
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
 
 MIGRATION_ROLE = "portfolio_migrate"
 API_ROLE = "portfolio_api"
+CLIPBOARD_COMMAND = Path("/usr/bin/pbcopy")
 _LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 
@@ -85,8 +87,12 @@ def _connection_options(admin_url: str) -> dict[str, str]:
     return options
 
 
+def _copy(text: str) -> None:
+    subprocess.run([CLIPBOARD_COMMAND], input=text, text=True, check=True)  # noqa: S603 -- a fixed system command
+
+
 def _hand_over(label: str, secret: str) -> None:
-    subprocess.run(["/usr/bin/pbcopy"], input=secret, text=True, check=True)
+    _copy(secret)
     input(f"{label} is on the clipboard. Paste it where the runbook says, then press Enter. ")
 
 
@@ -97,7 +103,7 @@ def main() -> int:
         "create-database-roles", help="create the database roles, or replace their passwords"
     )
     parser.parse_args()
-    if sys.platform != "darwin":
+    if not CLIPBOARD_COMMAND.exists():
         print("This command hands over secrets through the macOS clipboard.", file=sys.stderr)
         return 1
 
@@ -112,7 +118,7 @@ def main() -> int:
         _hand_over("The API address", urls[API_ROLE])
         _hand_over("The migration address", urls[MIGRATION_ROLE])
     finally:
-        subprocess.run(["/usr/bin/pbcopy"], input="", text=True, check=True)
+        _copy("")
     print("Done. The clipboard is empty again.")
     return 0
 

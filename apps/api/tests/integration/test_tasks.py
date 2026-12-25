@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import psycopg
@@ -78,7 +79,7 @@ def test_command_hands_over_addresses_without_printing_them(
         clipboard.append(input)
 
     monkeypatch.setattr("sys.argv", ["tasks", "create-database-roles"])
-    monkeypatch.setattr("sys.platform", "darwin")
+    monkeypatch.setattr(tasks, "CLIPBOARD_COMMAND", Path(__file__))
     monkeypatch.setattr(tasks, "getpass", lambda _: admin_url)
     monkeypatch.setattr("builtins.input", print)
     monkeypatch.setattr(subprocess, "run", copy)
@@ -96,7 +97,7 @@ def test_command_failure_does_not_reveal_the_address(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr("sys.argv", ["tasks", "create-database-roles"])
-    monkeypatch.setattr("sys.platform", "darwin")
+    monkeypatch.setattr(tasks, "CLIPBOARD_COMMAND", Path(__file__))
     monkeypatch.setattr(tasks, "getpass", lambda _: "postgresql://owner:hunter2@127.0.0.1:1/x")
 
     assert tasks.main() == 1
