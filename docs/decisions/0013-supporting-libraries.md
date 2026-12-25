@@ -34,11 +34,13 @@ React Testing Library needs a DOM in Vitest, so **jsdom** is a required companio
 | react-markdown, remark-gfm | web, server-side | Rendering Markdown safely. Raw HTML is ignored by default. | 3 |
 | argon2-cffi | api | Argon2id password hashing | 4 |
 | pyotp | api | TOTP codes, required by [ADR-0014](0014-totp-second-factor.md). It creates the secret, the enrollment address and codes. It does not prevent reuse, which the application must do. | 4 |
-| google-cloud-storage | api | Media storage | 4 |
-| Pillow | api | Verifying and re-encoding images | 4 |
+| google-cloud-storage | api | Media storage | 3 |
+| Pillow | api | Verifying and re-encoding images | 3 |
 | Shiki | web, server-side | Syntax highlighting without client JavaScript | 5 |
 
 Required companions of approved tools need no separate approval: Uvicorn, pydantic-settings, python-multipart, and what shadcn/ui components depend on.
+
+Media storage and Pillow moved from Phase 4 to 3 on 2026-12-25, because the content import in Phase 3 stores the portrait.
 
 Deliberately **not** added: a form library, a global state library, a client data-fetching library, a chart library, an authentication framework and a rate limiting library. Native forms with Server Actions, PostgreSQL and small server-rendered SVG charts are enough.
 
