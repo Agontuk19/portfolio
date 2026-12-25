@@ -1,6 +1,6 @@
 # Infrastructure
 
-Vercel and Neon, on free plans, released by GitHub Actions. Rationale and accepted limits: [ADR-0018](../decisions/0018-free-hosting.md). The code is ready. The [setup runbook](../runbooks/hosting-setup.md) creates the environment.
+Vercel and Neon, on free plans, released by GitHub Actions. Rationale and accepted limits: [ADR-0018](../decisions/0018-free-hosting.md). Production has run since 2026-12-25. The [setup runbook](../runbooks/hosting-setup.md) explains how it was created.
 
 ## Topology
 
@@ -32,7 +32,7 @@ Everything runs in Singapore, the nearest shared region to the expected visitors
 - No shareable link, protection exception or automation bypass secret is created for `api`.
 - `web` sends its identity to an `https` address and never to a plain `http` one, which is for local use and containers. On Vercel it refuses to start with a plain `http` address.
 
-Verify in Phase 2, before any real data exists, that an anonymous request to **every** address of `api` is refused. If this cannot be achieved, stop and use the fallback in ADR-0018.
+Checked from outside on 2026-12-25: the production address and the addresses generated for the project and its branch refuse anonymous requests, other methods and forged tokens. The smoke test repeats this for the production address after each release.
 
 ## Database
 
@@ -101,12 +101,10 @@ flowchart LR
 - **Approval** is a required review on the protected `production` environment, which accepts only `main`. The migration credential is available only there, and is the only production credential in GitHub.
 - The workflow's write permission is limited to the job that moves the branches.
 - Releases are independent. If a feature needs both, `api` goes first and `web` follows once Vercel reports that `api` is deployed.
-- GitHub cannot reach `api`, so it is tested through `web`. Smoke tests are read-only.
+- GitHub cannot reach `api`, so it is tested through `web`. Smoke tests are read-only. They also check that the website runs the new commit, because Vercel can report success for a deployment that is not live.
 - **Rollback** uses Vercel's Instant Rollback. The free plan can return only to the immediately previous deployment. To go further back, release forward with a revert.
 - After a rollback, Vercel holds back new releases until the rollback is undone. The runbook includes this step.
 - A rollback does not reverse migrations, which is why schema changes stay [backward compatible](backend-architecture.md#migrations).
-
-Confirm in Phase 2 that moving a branch from a workflow triggers a Vercel deployment.
 
 ## Containers
 

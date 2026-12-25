@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Checks that the website works end to end and that the API refuses anonymous requests. Read-only.
+# If EXPECTED_WEB_RELEASE is set, the website must also be running that commit.
 set -euo pipefail
 
 : "${WEB_URL:?}" "${API_URL:?}"
@@ -21,14 +22,15 @@ done
 working=0
 for ((i = 0; i < ${ATTEMPTS:-6}; i++)); do
   page=$(curl --silent --fail --max-time 30 "$WEB_URL") || page=""
-  if [[ $page == *"All systems are available."* ]]; then
+  if [[ $page == *"All systems are available."* &&
+    (-z ${EXPECTED_WEB_RELEASE:-} || $page == *"content=\"$EXPECTED_WEB_RELEASE\""*) ]]; then
     working=1
     break
   fi
   sleep "${INTERVAL:-5}"
 done
 if ((working)); then echo "The website reads from the database."; else
-  echo "The website is not working."
+  echo "The website is not working, or not running the new release. After a rollback, undo it first."
   failed=1
 fi
 exit "$failed"
