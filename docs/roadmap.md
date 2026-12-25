@@ -7,7 +7,7 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 | 0 | Foundation and specification | Documents | Complete |
 | 1 | Scaffolding and quality gates | Empty applications, CI | Complete |
 | 2 | Walking skeleton in the cloud | Deployment pipeline | Complete |
-| 3 | First vertical slice | PUB-3, PUB-4 | Planned |
+| 3 | First vertical slice | PUB-3, PUB-4, the Home introduction | In progress |
 | 4 | Owner access and project management | ADM-1, ADM-3, ADM-10, ADM-11, ADM-13 | Planned |
 | 5 | Remaining content | PUB-1, 2, 5 to 8; ADM-4 to 7, ADM-12 | Planned |
 | 6 | Contact, analytics and overview | PUB-9; ADM-2, 8, 9 | Planned |
@@ -70,14 +70,18 @@ Checks that need a feature to exist moved to the phase that adds it: cache reval
 
 ## Phase 3: First vertical slice
 
-Projects and skills, from table to public page, using seed data.
+Projects, skills and the profile, from table to public page.
 
-- Create the `media_assets`, skills and project tables, with a repeatable development seed.
-- Implement the public project and skill endpoints and pages, including Markdown rendering.
+The owner moved the profile here from Phase 5 on 2026-12-25, so that the approved home page has its introduction and portrait from the start. Until the dashboard exists, real content arrives through an import command.
+
+- Create the `media_assets`, skill, project and `site_profile` tables, with a repeatable development seed of synthetic data.
+- Add an import command that loads the owner's content from a file kept out of git, and stores images in Blob storage.
+- Implement the public profile, project, skill and media endpoints, and the public pages, including Markdown rendering.
+- Show GitHub activity on the home page ([ADR-0019](decisions/0019-github-activity.md)).
 - Establish the visual design, tokens, layout, CSP and error pages.
 - Set the reference patterns for layers, errors, data access and tests.
 
-**Exit:** the slice is live with approved content, tested at every level, and the documents are corrected wherever practice proved them wrong.
+**Exit:** the slice is live with the owner's content, tested at every level, cache revalidation is confirmed on Vercel, and the documents are corrected wherever practice proved them wrong.
 
 ## Phase 4: Owner access and project management
 
@@ -93,7 +97,7 @@ Authentication comes with the first feature that needs it.
 ## Phase 5: Remaining content
 
 - Add publications, experience, education and blog, on both sides, reusing the established patterns.
-- Add the site profile, then complete Home, About, metadata, sitemap and RSS.
+- Complete Home and About with the remaining sections, then metadata, sitemap and RSS.
 
 **Exit:** all listed requirements meet their acceptance criteria, and public pages meet the accessibility and performance targets.
 

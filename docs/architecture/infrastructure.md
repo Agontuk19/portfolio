@@ -12,7 +12,7 @@ flowchart LR
     api -->|TLS, pooled| db[("Neon<br/>PostgreSQL 18")]
     api --> blob[("Vercel Blob<br/>private store")]
     actions["GitHub Actions"] -->|migrations| db
-    owner["Owner's machine"] -->|provisioning, export| db
+    owner["Owner's machine"] -->|import, provisioning, export| db
 ```
 
 Everything runs in Singapore, the nearest shared region to the expected visitors in Bangladesh: Vercel `sin1` and Neon `aws-ap-southeast-1`. Moving the database later means an export and a restore.

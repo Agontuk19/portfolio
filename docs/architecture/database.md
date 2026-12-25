@@ -530,7 +530,7 @@ Not indexed on purpose: `status`, `is_featured` and `sort_order`, which have few
 
 The [migration rules](backend-architecture.md#migrations) apply. In addition:
 
-- The baseline migration is empty. Each phase adds only the tables it needs, in this order: `media_assets`, skills and projects; then `admin_users`, `admin_sessions`, `rate_limit_counters` and `audit_events`; then `site_profile` and the remaining content; then messages and page views.
+- The baseline migration is empty. Each phase adds only the tables it needs, in this order: `media_assets`, skills, projects and `site_profile`; then `admin_users`, `admin_sessions`, `rate_limit_counters` and `audit_events`; then the remaining content; then messages and page views.
 - **Expand and contract:** add nullable columns or new tables, deploy code that writes both, backfill, switch reads, and remove the old form in a later release.
 - Set a short `lock_timeout` so that a blocked migration fails instead of blocking the site.
 - Take a Neon snapshot before a destructive migration.

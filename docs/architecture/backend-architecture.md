@@ -44,7 +44,7 @@ apps/api/
 │   ├── health.py               Health endpoints
 │   ├── export_openapi.py       Writes the document for type generation
 │   ├── asgi.py                 Entry point for Vercel
-│   ├── tasks.py                Commands the owner runs. Provisioning and export follow in Phase 4.
+│   ├── tasks.py                Commands the owner runs: content import, and from Phase 4 provisioning and export.
 │   ├── shared/                 Configuration, logging, database, base errors, rate limiting, audit events
 │   └── modules/
 │       └── <module>/           identity, media, portfolio, blog, contact, insights

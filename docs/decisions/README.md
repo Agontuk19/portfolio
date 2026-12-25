@@ -24,6 +24,7 @@ An ADR records one significant decision, its context and its consequences. Unres
 | [0016](0016-public-repository.md) | Public repository | Accepted, amended by 0018 |
 | [0017](0017-region-budget-and-entry-point.md) | Region, budget and production entry point | Superseded by 0018 |
 | [0018](0018-free-hosting.md) | Free hosting on Vercel and Neon | Accepted |
+| [0019](0019-github-activity.md) | GitHub activity on the home page | Accepted |
 
 ## When to write one
 
