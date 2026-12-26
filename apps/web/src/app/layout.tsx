@@ -33,7 +33,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html
+      lang="en"
+      // Tells Next.js to open pages at their top at once. In-page links still glide.
+      data-scroll-behavior="smooth"
+      className={figtree.variable}
+    >
       <body>{children}</body>
     </html>
   );
