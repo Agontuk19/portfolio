@@ -4,9 +4,13 @@ import { readLibrary } from "@/features/media/manage/data";
 import { Library } from "@/features/media/manage/library";
 import { requireSession } from "@/lib/auth/session";
 
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
 export const metadata: Metadata = { title: "Images" };
 
-export default async function ImagesPage({ searchParams }: PageProps<"/admin/images">) {
+export default async function ImagesPage({
+  searchParams,
+}: Readonly<{ searchParams: SearchParams }>) {
   const { token } = await requireSession();
   const asked = Number((await searchParams).page ?? 1);
   const page = Number.isInteger(asked) && asked > 0 && asked < 10_000 ? asked : 1;
