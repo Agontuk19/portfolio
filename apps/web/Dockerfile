@@ -12,6 +12,8 @@ RUN pnpm --filter web build
 FROM node:24.24.0-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 WORKDIR /app
 COPY --from=build /repo/apps/web/.next/standalone ./
+# The data cache is the only thing the server writes.
+RUN install --directory --owner=node apps/web/.next/cache
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=8080
 USER node
 EXPOSE 8080

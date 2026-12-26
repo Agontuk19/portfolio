@@ -34,7 +34,7 @@ React Testing Library needs a DOM in Vitest, so **jsdom** is a required companio
 | react-markdown, remark-gfm | web, server-side | Rendering Markdown safely. Raw HTML is ignored by default. | 3 |
 | argon2-cffi | api | Argon2id password hashing | 4 |
 | pyotp | api | TOTP codes, required by [ADR-0014](0014-totp-second-factor.md). It creates the secret, the enrollment address and codes. It does not prevent reuse, which the application must do. | 4 |
-| google-cloud-storage | api | Media storage | 3 |
+| vercel-blob | api | Media storage. It replaced google-cloud-storage under [ADR-0018](0018-free-hosting.md). | 3 |
 | Pillow | api | Verifying and re-encoding images | 3 |
 | Shiki | web, server-side | Syntax highlighting without client JavaScript | 5 |
 

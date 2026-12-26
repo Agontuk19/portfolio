@@ -21,10 +21,13 @@ apps/web/
 │   ├── components/
 │   │   ├── ui/             shadcn/ui components
 │   │   └── ...             Shared components without feature knowledge
-│   └── lib/
-│       ├── api/            Server-only backend client and generated types
-│       ├── auth/           Server-only session cookie and origin checks
-│       └── ...             Small framework-independent helpers
+│   ├── lib/
+│   │   ├── api/            Server-only backend client, read cache and generated types
+│   │   ├── auth/           Server-only session cookie and origin checks
+│   │   ├── github/         Server-only GitHub contributions (ADR-0019)
+│   │   ├── security/       Content Security Policy and other response headers
+│   │   └── ...             Small framework-independent helpers
+│   └── proxy.ts            Gives each page its nonce
 └── tests/
     └── e2e/                Playwright
 ```
@@ -58,13 +61,15 @@ Dependencies point one way: `app` → `features` → `components` and `lib`.
 ## Rendering and caching
 
 - **Pages render at request time.** The Content Security Policy needs a new nonce for each response, which rules out prerendered pages. Opt in explicitly with `connection()`.
-- **Data is cached, not pages.** Public backend reads are cached for a day. Every change in the dashboard revalidates the affected data at once, which meets the five-minute publishing requirement. The long duration lets the [database sleep](infrastructure.md#staying-within-the-compute-allowance).
+- **Data is cached, not pages.** Public backend reads are cached for a day with `unstable_cache` in `lib/api/cache`, under a key built from the address. `fetch` caching is not used for them: its key includes request headers, and the identity token in them is replaced regularly. Failures are not cached, so a failed read is retried on the next visit. Every change in the dashboard revalidates the affected data at once, which meets the five-minute publishing requirement. The long duration lets the [database sleep](infrastructure.md#staying-within-the-compute-allowance).
 - Administrative reads and anything using a session are never cached.
 - State the caching behavior of every read. Do not rely on framework defaults, which have changed between major versions.
 - **The build must succeed with no backend available.** Do not fetch from the API in `generateStaticParams` or at module level.
 - Revalidation is therefore required for correctness, not a convenience. A test covers it for every kind of content. Confirm in Phase 3, with the first cached read, that Vercel applies it to all instances, and whether cached data survives a release.
 - Leave Cache Components and partial prerendering disabled. They are incompatible with the nonce.
-- Images from `/media/` are immutable and cached for a year by browsers and Vercel's CDN.
+- Images from `/media/` are immutable and cached for a year by browsers and Vercel's CDN, which caches a function's response only when `Cache-Control` has `s-maxage`.
+- Cache keys begin with the release, because entries outlive a deployment and a new version must never read data shaped for an older one. Each deployment therefore wakes the database once.
+- The cache outlives the server process. End-to-end tests clear it before each run, because they recreate their database.
 
 ## Content
 
@@ -96,6 +101,9 @@ A global state or client data-fetching library requires an ADR.
 - shadcn/ui components are source code we own. Add only those in use, and review them like any other code.
 - Keep `components/ui` close to upstream. Put product-specific behavior in a wrapper.
 - Extract a component when a pattern repeats with the same meaning, not merely the same classes.
+- One typeface, Figtree, self-hosted through `next/font`, for all text and headings. The name in the header is the owner's signature, drawn as an SVG.
+- Motion is restrained: one staggered entrance, a signature in the header that writes itself once per visit, a phone menu that unfolds from the header, a role line that decodes each new role from code-like glyphs, slow ambient movement of the hero's shapes and portrait, a little pointer and scroll parallax on screens 1,024 pixels and wider, a line that carries the hero's curve into About as the page scrolls, an opening paragraph that fills with ink as it is read, small looping drawings in About, a wave that passes through the seats of a lecture hall in Experience, curves that rise with the scroll at every change of ground from About to the footer, a second line that runs from Projects through Research to the skills, cards that rise the last stretch into place, project pictures that answer the mouse, project cards that glide to their new places when an area is chosen, and transitions that answer hover or focus. Keyframes live in `globals.css`. Everything holds still under `prefers-reduced-motion`.
+- The header is sticky and has no background at the top of a page, so the home page's hero runs behind it; once the visitor scrolls it becomes a floating bar. `--header-h` holds its height.
 
 ## Configuration
 

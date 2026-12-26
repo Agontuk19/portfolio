@@ -18,3 +18,22 @@ test("reports the release only when the platform provides it", () => {
   expect(readRelease({ VERCEL_GIT_COMMIT_SHA: "abc123" })).toBe("abc123");
   expect(readRelease({})).toBeUndefined();
 });
+
+test("leaves GitHub out when neither variable is set", () => {
+  expect(readEnv({ API_BASE_URL: "https://api.test" }).github).toBeUndefined();
+});
+
+test("reads the GitHub account and token together", () => {
+  const env = readEnv({ API_BASE_URL: "https://api.test", GITHUB_LOGIN: "a-b", GITHUB_TOKEN: "t" });
+
+  expect(env.github).toEqual({ login: "a-b", token: "t" });
+});
+
+test.each([
+  [{ GITHUB_LOGIN: "someone" }, "both"],
+  [{ GITHUB_TOKEN: "t" }, "both"],
+  [{ GITHUB_LOGIN: "two--hyphens", GITHUB_TOKEN: "t" }, "account name"],
+  [{ GITHUB_LOGIN: "../etc", GITHUB_TOKEN: "t" }, "account name"],
+])("rejects incomplete or invalid GitHub settings %j", (github, message) => {
+  expect(() => readEnv({ API_BASE_URL: "https://api.test", ...github })).toThrow(message);
+});

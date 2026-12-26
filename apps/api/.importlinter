@@ -79,5 +79,17 @@ layers =
     (portfolio_api.modules.portfolio) | (portfolio_api.modules.blog) | (portfolio_api.modules.contact)
     (portfolio_api.modules.media)
 
-# When a module is added, also add a contract that lets others import only its
-# public.py. import-linter needs the module to exist to express that rule.
+# Each module that others use gets a contract like this one. import-linter needs the
+# module to exist to express the rule, so add it with the module.
+[importlinter:contract:media-public]
+name = Other modules use media only through media.public
+type = forbidden
+# media.public itself reaches into media's layers, which is its purpose.
+allow_indirect_imports = True
+source_modules =
+    portfolio_api.modules.portfolio
+forbidden_modules =
+    portfolio_api.modules.media.application
+    portfolio_api.modules.media.dependencies
+    portfolio_api.modules.media.infrastructure
+    portfolio_api.modules.media.presentation

@@ -1,5 +1,6 @@
 """Typed configuration, read once at startup. The only module that reads the environment."""
 
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import PostgresDsn, UrlConstraints
@@ -27,6 +28,8 @@ class Settings(BaseSettings):
     environment: Environment
     database_url: DatabaseUrl
     log_level: LogLevel = "INFO"
+    # Where images are kept outside Vercel. Deployed environments use Blob storage instead.
+    media_directory: Path = Path(".media")
 
     @property
     def is_deployed(self) -> bool:

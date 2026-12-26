@@ -1,0 +1,173 @@
+{
+  "profile": {
+    "display_name": "Sam Example",
+    "headline": "Synthetic profile for local development. Replace it with the import command.",
+    "roles": [
+      "Example role one",
+      "Example role two",
+      "Example role three"
+    ],
+    "home_intro_markdown": "This text comes from the **development seed**. Nothing here describes a real person.",
+    "about_markdown": "Sam Example is a made-up person who studies computer science and likes small, careful experiments.\n\n### A first facet\n\nThis paragraph comes from the **development seed**. It shows how the about text wraps when there is more than one paragraph.\n\n### A second facet\n\nA third paragraph, so the layout can be checked with the same number of paragraphs as real content.\n\n> A closing line in a quote becomes the section's signature statement.",
+    "location": "Example City",
+    "public_email": "sam@example.com",
+    "links": [
+      {
+        "label": "GitHub",
+        "url": "https://github.com/example"
+      },
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/in/example"
+      },
+      {
+        "label": "Codeforces",
+        "url": "https://codeforces.com/profile/example"
+      },
+      {
+        "label": "Example Forum",
+        "url": "https://forum.example.com/sam"
+      }
+    ],
+    "portrait": {
+      "file": "images/portrait.png",
+      "alt_text": "Placeholder portrait made of two shapes"
+    },
+    "resume": {
+      "file": "Sam_Example_Resume.pdf"
+    },
+    "research": [
+      {
+        "title": "ExampleNet: A Made-Up Study of Nothing in Particular",
+        "status": "Ongoing"
+      }
+    ]
+  },
+  "skill_categories": [
+    {
+      "name": "Languages"
+    },
+    {
+      "name": "Machine learning"
+    },
+    {
+      "name": "Tools"
+    }
+  ],
+  "skills": [
+    {
+      "slug": "python",
+      "name": "Python",
+      "category": "Languages"
+    },
+    {
+      "slug": "typescript",
+      "name": "TypeScript",
+      "category": "Languages"
+    },
+    {
+      "slug": "pytorch",
+      "name": "PyTorch",
+      "category": "Machine learning"
+    },
+    {
+      "slug": "scikit-learn",
+      "name": "Scikit-learn",
+      "category": "Machine learning"
+    },
+    {
+      "slug": "git",
+      "name": "Git",
+      "category": "Tools"
+    },
+    {
+      "slug": "docker",
+      "name": "Docker",
+      "category": null
+    }
+  ],
+  "projects": [
+    {
+      "slug": "example-chat-assistant",
+      "title": "Example chat assistant",
+      "summary": "A synthetic project that answers questions from a small document set.",
+      "body_markdown": "## What it does\n\nA made-up case study with a list:\n\n- First point\n- Second point\n\n| Metric | Value |\n| --- | --- |\n| Example score | 0.5 |\n\n<script>alert('raw HTML is never rendered')</script>",
+      "area": "Example area/One",
+      "role": "Sole developer",
+      "repository_url": "https://github.com/example/chat-assistant",
+      "cover": {
+        "file": "images/cover-one.png",
+        "alt_text": "A chat bubble beside a document"
+      },
+      "started_on": "2026-01-10",
+      "ended_on": "2026-03-01",
+      "is_featured": true,
+      "published": true,
+      "skills": [
+        "python",
+        "pytorch"
+      ]
+    },
+    {
+      "slug": "example-image-labelling",
+      "title": "Example image labelling",
+      "summary": "A synthetic computer vision project with no case study, to show the shorter page.",
+      "area": "Example area two",
+      "cover": {
+        "file": "images/cover-two.png",
+        "alt_text": ""
+      },
+      "is_featured": true,
+      "published": true,
+      "skills": [
+        "python",
+        "scikit-learn",
+        "docker"
+      ]
+    },
+    {
+      "slug": "example-draft",
+      "title": "Example draft",
+      "summary": "A draft that visitors must never see.",
+      "published": false,
+      "skills": [
+        "typescript"
+      ]
+    }
+  ],
+  "experiences": [
+    {
+      "organization": "Example Society, Example University Chapter",
+      "role": "Example Organizer",
+      "employment_type": "volunteer",
+      "started_on": "2025-03-01",
+      "description_markdown": "A made-up role from the **development seed**. It shows how a current position looks.",
+      "events": [
+        {
+          "title": "Example Workshop",
+          "format": "Workshop",
+          "venue": "Example Hall",
+          "started_on": "2025-04-12",
+          "description_markdown": "A made-up workshop with **two photos**.",
+          "photos": [
+            { "file": "images/event-one.png", "alt_text": "Example photo one" },
+            { "file": "images/event-two.png", "alt_text": "Example photo two" }
+          ]
+        },
+        {
+          "title": "Example Talk",
+          "format": "Seminar",
+          "description_markdown": "A made-up talk without a date or a photo."
+        }
+      ]
+    },
+    {
+      "organization": "Example Club",
+      "organization_url": "https://example.com",
+      "role": "Example Helper",
+      "employment_type": "volunteer",
+      "started_on": "2024-01-01",
+      "ended_on": "2024-12-31"
+    }
+  ]
+}

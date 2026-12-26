@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { apiGet } from "./client";
+import { apiGet, apiPath, isNotFound } from "./client";
 
 const getToken = vi.hoisted(() => vi.fn<() => Promise<string>>());
 vi.mock("@vercel/oidc", () => ({ getVercelOidcToken: getToken }));
@@ -99,4 +99,27 @@ test("treats the platform's sign-in redirect or page as an error", async () => {
     status: 200,
     code: "unexpected_response",
   });
+});
+
+test("fills and encodes path parameters", () => {
+  expect(apiPath("/api/v1/projects/{slug}", { path: { slug: "a b/c" } })).toBe(
+    "/api/v1/projects/a%20b%2Fc",
+  );
+});
+
+test("leaves out query parameters without a value", () => {
+  expect(
+    apiPath("/api/v1/projects", { query: { featured: true, skill: undefined, page: 2 } }),
+  ).toBe("/api/v1/projects?featured=true&page=2");
+  expect(apiPath("/api/v1/projects")).toBe("/api/v1/projects");
+});
+
+test("recognizes a missing resource, and only that", async () => {
+  fetchMock.mockResolvedValueOnce(Response.json({ code: "not_found" }, { status: 404 }));
+  const missing = await apiGet("/api/v1/profile").catch((error: unknown) => error);
+  fetchMock.mockResolvedValueOnce(Response.json({ code: "unavailable" }, { status: 503 }));
+  const failed = await apiGet("/api/v1/profile").catch((error: unknown) => error);
+
+  expect(isNotFound(missing)).toBe(true);
+  expect(isNotFound(failed)).toBe(false);
 });

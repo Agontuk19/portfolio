@@ -24,7 +24,7 @@ There is no registration and no other role.
 | PUB-1 | Home | Introduction, featured projects, featured publications and latest posts |
 | PUB-2 | About | Biography and professional links |
 | PUB-3 | Skills | Skills grouped by category |
-| PUB-4 | Projects | List with filtering by skill, and a case study page for each project |
+| PUB-4 | Projects | List with filtering by area and by skill, and a case study page for each project |
 | PUB-5 | Publications | List with filtering by type, linking to external sources |
 | PUB-6 | Experience | Reverse chronological history |
 | PUB-7 | Education | Reverse chronological history |
@@ -41,15 +41,24 @@ There is no registration and no other role.
 
 **PUB-1 Home and PUB-2 About**
 - Introduction, biography, portrait, email and links come from the profile the owner edits.
+- The end of the home page shows every profile link, grouped as professional, problem solving and social. Other pages show only GitHub, LinkedIn and email.
 - Before the profile is first saved, Home shows its other sections and About returns 404.
 
 **PUB-1 Home**
+- Names ongoing research by title and status only. Details stay off the site until the work is published.
 - Shows up to three featured projects, three featured publications and three latest posts.
 - If one of these cannot load, the rest of the page still renders.
+
+**PUB-6 Experience**
+- Shown on Home after About, with current roles first, then by latest start.
+- Professional roles and volunteering are listed apart. A kind without roles is not mentioned.
+- The Experience page adds what was organized or done in each role, in the owner's order: a name, a format, and optionally dates, a venue, a description and photos.
+- Each role is one compact block. Professional roles come first and are larger. Events are small tiles that open their details in place, one at a time.
 
 **PUB-3 Skills**
 - Categories and skills follow the order set by the owner.
 - A skill without a category is not shown here, but can still label a project.
+- Choosing a project marks the skills it uses, and choosing a skill marks the projects that use it.
 
 **PUB-4 Projects**
 - Projects follow the owner's order.

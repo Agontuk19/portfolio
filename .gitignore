@@ -11,6 +11,10 @@
 *-credentials.json
 service-account*.json
 
+# Local images, and the owner's real content for the import command
+/apps/api/.media/
+/content/
+
 # Node.js and Next.js
 node_modules/
 .pnpm-store/
@@ -58,4 +62,5 @@ Thumbs.db
 
 # Claude Code personal settings
 .claude/settings.local.json
+.claude/launch.json
 CLAUDE.local.md

@@ -96,7 +96,7 @@ Authentication comes with the first feature that needs it.
 
 ## Phase 5: Remaining content
 
-- Add publications, experience, education and blog, on both sides, reusing the established patterns.
+- Add publications, education and blog, and experience management in the dashboard, on both sides, reusing the established patterns.
 - Complete Home and About with the remaining sections, then metadata, sitemap and RSS.
 
 **Exit:** all listed requirements meet their acceptance criteria, and public pages meet the accessibility and performance targets.
