@@ -49,12 +49,12 @@ sequenceDiagram
 
 There is one administrator and no public way to create, enroll or recover an account. No default credentials exist: until provisioning is complete, every sign-in fails.
 
-1. **Locally,** the owner runs a command that prompts for the password, creates a random 160-bit TOTP secret and shows it once. The owner adds it to **two devices** they control. The command continues only after a valid code from each, entered in turn.
+1. **Locally,** the owner runs a [command](../runbooks/hosting-setup.md#10-administrator-account) that prompts for the email address and password, creates a random 160-bit TOTP secret and shows it once. The owner adds it to **two devices** they control. The command continues only after a valid code from each, entered in turn.
 2. The owner saves the TOTP secret in the `api` project as a Vercel secret variable for production only, then releases `api` again. `api` refuses to start in a cloud environment without it.
-3. The command prompts for the production database address and the email address, and creates the account with the Argon2id hash. If an account exists, it stops unless told explicitly to reset, which replaces the email and password and ends every session.
+3. The command prompts for the production database address and creates the account with the Argon2id hash. If an account exists, it stops unless told explicitly to reset, which replaces the email and password and ends every session.
 4. The owner signs in to confirm.
 
-The plaintext password never leaves the machine. The command writes no secret to disk or shell history.
+The plaintext password never leaves the machine. The command writes no secret to disk or shell history. The first time, it also creates the key for hashing addresses and `CRON_SECRET`.
 
 | Situation | Action |
 | --- | --- |
@@ -82,7 +82,7 @@ Each must use strong multi-factor authentication, a passkey where offered, with 
 
 - 15 to 128 characters, any characters, no composition or expiry rules. A password manager is expected.
 - Rejected if it matches the email address or site name.
-- **Argon2id** with 19 MiB memory, 2 iterations and parallelism 1, the OWASP baseline. Benchmark in Phase 4 and raise it if verification stays under about 500 ms on the deployed instance.
+- **Argon2id** with 19 MiB memory, 2 iterations and parallelism 1, the OWASP baseline. It takes about 20 ms on a developer machine. Measure it on the deployed instance in Phase 4, and raise it if verification stays under about 500 ms.
 - After a successful login, rehash if the parameters have changed.
 - At most two hashes run at once per instance. Further attempts get 503, which limits memory and CPU abuse.
 - When the email is unknown, verify against a dummy hash so that timing reveals nothing.
@@ -151,7 +151,7 @@ In one transaction, after the password is verified:
 | First delay of 5 minutes or more | Guessing continues. Provision again. |
 | Successful sign-in after three or more wrong codes | If it was not the owner, treat it as an incident |
 
-These are audit events, shown prominently after sign-in. Delivery outside the dashboard is [OQ-6](../decisions/open-questions.md#oq-6-notifications-and-uptime). Notifications contain no address or credential.
+These are audit events, shown prominently after sign-in. They are not sent anywhere else ([ADR-0020](../decisions/0020-alerts-without-new-services.md)). Notifications contain no address or credential.
 
 ## Authorization
 
@@ -167,7 +167,7 @@ Cookies reach only `web`, so protection belongs there:
 
 1. `SameSite=Strict` keeps the cookie off cross-site requests.
 2. Server Actions accept only `POST`, and Next.js compares `Origin` with the host. If a proxy is added, configure allowed origins explicitly.
-3. State-changing Route Handlers check that `Origin` equals the configured public origin and reject a missing one.
+3. State-changing Route Handlers check that `Origin` matches the requested host, as Next.js does, and reject a missing one.
 
 FastAPI does not read cookies, so it cannot be a CSRF target. Separate CSRF tokens would add little and are not used. Login and contact forms use the same origin checks.
 
@@ -243,6 +243,7 @@ frame-ancestors 'none'
 ```
 
 - The nonce is new for every response, so pages render dynamically. [Frontend architecture](../architecture/frontend-architecture.md#rendering-and-caching) accounts for this.
+- Prefetched pages carry the policy too, because a browser may show the copy it fetched.
 - Inline style attributes are allowed because Next.js images and syntax highlighting use them. Inline scripts are not.
 - Development needs a looser policy for hot reloading. Production tests check the real one.
 
@@ -265,10 +266,10 @@ Only the owner can upload, but the files are still untrusted.
 3. It identifies the type by decoding the image, and accepts only JPEG, PNG and WebP. SVG is refused.
 4. It rejects images over 40 megapixels before decoding all pixels.
 5. It scales the longest side to at most 2,560 pixels and re-encodes to WebP, which removes metadata such as location.
-6. It stores the result under a random name in a private store.
+6. It stores the result in a private store, named by a hash of its content, so that the same file is stored once. Visitors see only the random ID of the record.
 7. `web` serves it with the stored type and `nosniff`.
 
-One image is processed at a time per instance, to bound memory. An image's address is unguessable but not secret: anyone who has it can view it, even if the post is a draft.
+One image is processed at a time per instance, to bound memory. An image's address is unguessable but not secret: anyone who has it can view it, even if the post is a draft. Copies in the CDN or a browser can outlive a deleted image.
 
 ### The resume
 
@@ -311,14 +312,15 @@ Vercel keeps logs for one hour, so security and content events are stored in the
 | `profile_updated` | |
 | `contact_message_received`, `contact_message_deleted` | ID |
 | `media_uploaded`, `media_deleted` | ID |
-| `export_completed` | |
+| `export_completed`, `export_restored` | |
+| `maintenance_completed` | |
 
 - Events are kept for 90 days and shown in the dashboard.
 - Throttled attempts are recorded once per address and window, so a flood cannot fill the table.
 - The write happens in its own transaction, so a failed operation is still recorded.
 - **Limits:** `api` can delete these rows, so an attacker who controls the application or Neon could hide their actions. Reads of secrets are not recorded by the free plan. Vercel's activity log and GitHub's security log show changes made in those accounts.
 
-Never log passwords, one-time codes, tokens, cookies, email addresses, plain IP addresses or message content. The platform's own request logs do contain visitor addresses, and the privacy notice says so.
+Never log passwords, one-time codes, tokens, cookies, email addresses, plain IP addresses or message content. Database errors are logged without the values of the statement. The platform's own request logs do contain visitor addresses, and the privacy notice says so.
 
 ## Verification
 
@@ -333,7 +335,24 @@ Never log passwords, one-time codes, tokens, cookies, email addresses, plain IP 
 | Account-level delay | Tests with a controlled clock for each step, expiry, reset and concurrent guesses, and proof that wrong passwords never cause it |
 | Throttling | Integration tests, including concurrent attempts |
 | CSRF | Tests with foreign and missing origins |
-| Script injection | Playwright tests with hostile Markdown and messages |
+| Script injection | Component tests with hostile Markdown. Messages get theirs with the contact form. |
 | CSP and headers | Playwright tests against a production build |
 | Hostile uploads | Tests with disguised, oversized and malformed files |
 | `api` refuses anonymous requests on every address | Checked in Phase 2, and by the smoke test after each release |
+
+## Security reviews
+
+### 2026-12-26, before the first release with sign-in
+
+Covered: every rule in this document against the code, dependencies, secrets in the tree and in Git history, workflows, and attacks on a local production build. The attacks tried missing and foreign origins, forged cookies and headers, bypasses of the proxy, path traversal, malformed input, and calls without a session. None gave access or changed data. Four weaknesses were found and fixed, each with a test:
+
+| Finding | Risk | Fix |
+| --- | --- | --- |
+| Unusual characters or huge page numbers caused server errors, which logged the values of the failed statement | Low | Refused as invalid input. Database errors no longer contain values. |
+| A page requested with a prefetch header arrived without the Content Security Policy | Low | Every page carries it |
+| A malformed session cookie caused an error that repeated it in the log | Low | Ignored, like no cookie |
+| The unused image resizer was open to anyone | Low | Switched off |
+
+Accepted: **CVE-2026-137940** in Pillow 13.0.0, which had no fixed release. It needs `ImageMath`, which we never use, and an image in TIFF format, which we refuse. Update as soon as a fix is released, and review this by 2027-01-31.
+
+Still to be checked on the live site: the visitor's address, the daily cleanup through the API's protection, and the time that password hashing takes.

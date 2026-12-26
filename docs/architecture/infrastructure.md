@@ -132,7 +132,7 @@ Media lives in one private Vercel Blob store. Only `api` can read or write it, a
 
 A Vercel cron job calls `GET /internal/maintenance` on `api` once a day, for [data retention](database.md#retention). It authenticates with `CRON_SECRET`. The same cleanup runs after each successful sign-in, so a missed run is harmless.
 
-Confirm when the endpoint is added in Phase 4 that the cron job passes the protection of `api`. If not, schedule it on `web`, which forwards the call.
+Confirm after its first release that the cron job passes the protection of `api`. If not, schedule it on `web`, which forwards the call.
 
 ## Backup and recovery
 
@@ -143,21 +143,21 @@ Targets: lose at most 7 days of data, restore within 4 hours.
 | Mistake noticed within 6 hours | Neon restores the database to an earlier moment |
 | Anything older, or a lost account | The latest weekly export |
 
-- **Weekly, and after significant writing,** the owner runs a documented command that exports the database and the images to an encrypted file on their own disk. The last four exports are kept, because they contain contact messages.
+- **Weekly, and after significant writing,** the owner runs a [documented command](../runbooks/backup-and-recovery.md) that exports the content and the images to an encrypted file on their own disk ([ADR-0022](../decisions/0022-encrypted-exports.md)). The last four exports are kept, because they contain contact messages.
 - The command records an `export_completed` audit event, and the dashboard shows its date as a reminder.
 - Exports never run in GitHub Actions, whose artifacts are public.
 - Take a Neon snapshot before a migration that removes or rewrites data. The free plan keeps one.
-- **Before launch, and yearly, restore an export** to a temporary database, verify it and record the time taken. This procedure becomes a runbook.
+- **Before launch, and yearly, restore an export** to a temporary database, verify it and record the time taken. The [runbook](../runbooks/backup-and-recovery.md) holds the procedure and the last result.
 
 ## Observability
 
 - Applications write structured JSON logs to standard output. **Vercel keeps them for one hour,** so they help only while a problem is happening.
 - Security and content events are stored as [audit events](../security/security-architecture.md#audit-logging) and shown in the dashboard.
-- Notifications and an uptime check need an outside service: [OQ-6](../decisions/open-questions.md#oq-6-notifications-and-uptime).
+- Suspicious sign-ins are shown in the dashboard. A scheduled workflow requests the home page every three hours ([ADR-0020](../decisions/0020-alerts-without-new-services.md)).
 
 | Signal | Where | First action |
 | --- | --- | --- |
-| Site down or failing | Visiting the site, or the uptime check once chosen | Check the latest release, then roll back |
+| Site down or failing | Visiting the site, or GitHub's email about the failed **Uptime** workflow | Check the latest release, then roll back |
 | Usage limit approaching | Email from Vercel, or the Neon console | Find the cause before the limit is reached |
 | Suspicious sign-in or account change | Audit events | Follow the [recovery table](../security/security-architecture.md#provisioning-and-recovery) |
 | New message | Dashboard overview | Open the message |

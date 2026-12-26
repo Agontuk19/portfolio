@@ -74,6 +74,17 @@ test("pages are protected by a nonce-based policy and load without violations", 
   expect(violations).toEqual([]);
 });
 
+test("a prefetched page is protected too, and images cannot be resized by strangers", async ({
+  request,
+}) => {
+  for (const header of ["purpose", "next-router-prefetch"]) {
+    const response = await request.get("/", { headers: { [header]: "prefetch" } });
+    expect(response.headers()["content-security-policy"]).toContain("'strict-dynamic'");
+  }
+  const resized = await request.get("/_next/image?url=%2Fopengraph-image&w=640&q=75");
+  expect(resized.status()).toBe(404);
+});
+
 test("the keyboard reaches the skip link first, then the main content", async ({
   page,
   isMobile,

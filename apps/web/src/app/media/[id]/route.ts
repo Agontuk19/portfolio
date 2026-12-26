@@ -1,6 +1,5 @@
 import { apiGetRaw, isNotFound } from "@/lib/api/client";
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+import { isUuid } from "@/lib/format";
 
 // The API decides how long a file may be cached, and a document's name. Nothing else is
 // forwarded.
@@ -17,7 +16,7 @@ export async function GET(
   { params }: Readonly<{ params: Promise<{ id: string }> }>,
 ): Promise<Response> {
   const { id } = await params;
-  if (!UUID.test(id)) return new Response(null, { status: 404 });
+  if (!isUuid(id)) return new Response(null, { status: 404 });
   let upstream: Response;
   try {
     upstream = await apiGetRaw("/api/v1/media/{media_id}/content", { path: { media_id: id } });

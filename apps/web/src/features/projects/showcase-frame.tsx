@@ -26,7 +26,7 @@ export function ShowcaseFrame({ href, picture, mirrored, children }: ShowcaseFra
     <article
       onPointerMove={follow}
       onPointerLeave={leave}
-      className="group relative grid gap-7 lg:grid-cols-12 lg:items-center lg:gap-14"
+      className="group relative grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-center lg:gap-14"
     >
       <div
         className={cn(

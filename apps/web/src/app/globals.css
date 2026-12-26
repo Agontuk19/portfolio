@@ -33,6 +33,7 @@
   --color-accent-bar: #8fa0b5;
   --color-leaf: #c7dfaf;
   --color-leaf-ink: #1e2e24;
+  --color-leaf-dot: #5f8f4a;
   --color-level-0: #ddd7cc;
   --color-level-1: #a9b4c6;
   --color-level-2: #6f7d96;
@@ -81,6 +82,12 @@
   --animate-float: float 7s ease-in-out infinite alternate;
   --animate-swell: swell 7s ease-in-out infinite alternate;
   --animate-glide: glide 9s ease-in-out infinite;
+  --animate-pop: pop 0.35s var(--ease-out-soft) both;
+  --animate-refuse: refuse 0.45s ease-in-out both;
+  --animate-arrive: arrive 0.8s var(--ease-out-soft) both;
+  --animate-late: appear 0.4s 0.3s ease-out both;
+  --animate-grow: grow 1s 0.15s var(--ease-out-soft) both;
+  --animate-fill: fill 0.8s var(--ease-out-soft) both;
   --animate-orbit-back: orbit 110s linear infinite reverse;
 }
 
@@ -387,6 +394,268 @@
   transform-origin: center;
 }
 
+/* The dashboard and its sign-in. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes refuse {
+  20%,
+  60% {
+    transform: translateX(-9px);
+  }
+  40%,
+  80% {
+    transform: translateX(9px);
+  }
+}
+
+/* The signature being written. Each stroke gets its own start and length from the component. */
+@keyframes pen-writes {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes pen-wets {
+  from {
+    stroke-dashoffset: var(--wet);
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 1;
+  }
+}
+
+@keyframes pen-shines {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 1;
+  }
+}
+
+@utility pen-writes {
+  animation: pen-writes backwards cubic-bezier(0.45, 0.1, 0.5, 0.95);
+}
+
+@utility pen-rests {
+  animation: appear 0.15s 1.92s backwards;
+}
+
+@utility pen-wets {
+  opacity: 0;
+  animation:
+    pen-wets var(--lasts) var(--starts) cubic-bezier(0.45, 0.1, 0.5, 0.95),
+    pen-wets 2.4s 2.3s ease-in-out infinite;
+}
+
+@utility pen-shines {
+  opacity: 0;
+  animation: pen-shines cubic-bezier(0.45, 0.1, 0.5, 0.95);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes give-way {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/*
+ * The loading screen: two halves that meet along a curve. When it leaves, the curve lights up,
+ * the halves part, and the signature flies to its place in the menu.
+ */
+@utility screen {
+  --edge: min(14vh, 16vw);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+
+  &[data-state="opening"] {
+    /* If the scripts never arrive, the page is still there to read. */
+    animation: give-way 0.5s 6s forwards;
+  }
+  &[data-state="waiting"] {
+    animation: appear 0.3s ease-out;
+  }
+  &[data-state="leaving"] {
+    pointer-events: none;
+  }
+  &[data-state="gone"] {
+    display: none;
+  }
+  @media (scripting: none) {
+    display: none;
+  }
+  @media print {
+    display: none;
+  }
+
+  & .screen-edge {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: var(--edge);
+    overflow: visible;
+  }
+  & .screen-top {
+    top: 0;
+    height: calc(50% - var(--edge) / 2);
+  }
+  & .screen-top .screen-edge {
+    top: 100%;
+  }
+  & .screen-bottom {
+    bottom: 0;
+    height: calc(50% - var(--edge) / 2);
+  }
+  & .screen-bottom .screen-edge {
+    bottom: 100%;
+  }
+  & .screen-line {
+    clip-path: inset(-20px 50%);
+  }
+  & .screen-signature {
+    transform-origin: 0 0;
+  }
+
+  &[data-state="leaving"] {
+    & .screen-line {
+      clip-path: inset(-20px -20px);
+      transition: clip-path 0.35s ease-out;
+    }
+    & .screen-top,
+    & .screen-bottom {
+      transition: translate 0.95s 0.25s cubic-bezier(0.7, 0, 0.2, 1);
+    }
+    & .screen-top {
+      translate: 0 calc(-50vh - var(--edge));
+    }
+    & .screen-bottom {
+      translate: 0 calc(50vh + var(--edge));
+    }
+    & .screen-signature {
+      transition:
+        transform 0.9s 0.25s cubic-bezier(0.7, 0, 0.2, 1),
+        opacity 0.4s ease-out;
+    }
+  }
+}
+
+/* Its place stays free until the signature lands there. */
+:root:has(.screen[data-state="leaving"]) header [data-signature] {
+  visibility: hidden;
+}
+
+/* The wave of visitors comes up from the ground, and bars fill from their start. */
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The menu comes in from its own edge of the screen. */
+@keyframes arrive {
+  from {
+    transform: translate(var(--arrive-x, 0), var(--arrive-y, 0));
+  }
+}
+
+/* A card that leans towards the mouse (--tx, --ty, each from 0 to 1), and catches its light. */
+@utility tilt {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.5s var(--ease-out-soft),
+    box-shadow 0.5s var(--ease-out-soft);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    background: radial-gradient(
+      circle at calc(var(--tx, 0.5) * 100%) calc(var(--ty, 0.5) * 100%),
+      rgb(255 255 255 / 0.28),
+      transparent 55%
+    );
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .tilt-area:hover & {
+      transform: perspective(900px) rotateX(calc((0.5 - var(--ty, 0.5)) * 9deg))
+        rotateY(calc((var(--tx, 0.5) - 0.5) * 9deg)) translateY(-4px);
+      box-shadow: 0 26px 44px -24px rgb(22 29 42 / 0.65);
+    }
+
+    .tilt-area:hover &::after {
+      opacity: 1;
+    }
+  }
+}
+
+/* A line that draws itself under the project in use. Its path has a length of 1. */
+@utility trace {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  /* The round end of a line without length would still show as a dot. */
+  opacity: 0;
+  transition:
+    stroke-dashoffset 0.75s var(--ease-out-soft),
+    opacity 0.2s;
+
+  .tilt-area:hover &,
+  .tilt-area:focus-within & {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* A cover that grows out of the gallery into the editor, and back. */
+::view-transition-group(.cover) {
+  animation-duration: 0.5s;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Browsers paint filled-in fields in their own color, which only an endless delay prevents. */
+@utility autofill-quiet {
+  &:autofill {
+    transition: background-color 0s 600000s;
+    -webkit-text-fill-color: #fff;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -405,6 +674,13 @@
   }
   body {
     @apply text-foreground;
+    /* Whatever the owner writes, a long word or address breaks instead of widening the page. */
+    overflow-wrap: anywhere;
+  }
+  /* These scroll sideways on their own. */
+  pre,
+  table {
+    overflow-wrap: normal;
   }
   :focus-visible {
     outline: 3px solid var(--color-sand);
@@ -426,4 +702,29 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* The dashboard's inputs sit on navy in the full-screen editors, and on cream beside the menu. */
+@utility field-dark {
+  --field: var(--color-navy-raised);
+  --field-active: var(--color-navy-glow);
+  --field-edge: transparent;
+  --field-text: #fff;
+  --field-label: var(--color-mist);
+  --field-note: var(--color-haze);
+  --field-accent: var(--color-sand);
+  --field-problem: var(--color-sand);
+  color-scheme: dark;
+}
+
+@utility field-light {
+  --field: var(--color-paper);
+  --field-active: #fff;
+  --field-edge: var(--color-chip-edge);
+  --field-text: var(--color-ink);
+  --field-label: var(--color-slate);
+  --field-note: var(--color-slate);
+  --field-accent: var(--color-steel);
+  --field-problem: var(--color-destructive);
+  color-scheme: light;
 }

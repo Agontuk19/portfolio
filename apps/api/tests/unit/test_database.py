@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import PostgresDsn
 from sqlalchemy import event
+from sqlalchemy.exc import DBAPIError
 
 from portfolio_api.shared.config import Settings
 from portfolio_api.shared.database import create_database_engine
@@ -46,3 +47,15 @@ def test_statements_are_never_prepared_for_the_pooler() -> None:
 
     assert options["prepare_threshold"] is None
     assert "sslmode" not in options
+
+
+def test_errors_do_not_repeat_the_values_of_a_statement() -> None:
+    engine = create_database_engine(
+        Settings(environment="local", database_url=PostgresDsn("postgresql://u@localhost/d"))
+    )
+
+    error = DBAPIError(
+        "SELECT 1", {"email": "private"}, Exception("x"), hide_parameters=engine.hide_parameters
+    )
+
+    assert "private" not in str(error)

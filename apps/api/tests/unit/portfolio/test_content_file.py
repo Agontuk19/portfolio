@@ -67,7 +67,7 @@ EXPERIENCE = {
 @pytest.mark.parametrize(
     ("change", "error"),
     [
-        ({"ended_on": "2025-12-31"}, "before started_on"),
+        ({"ended_on": "2025-12-31"}, "before the start date"),
         ({"employment_type": "hobby"}, "employment_type"),
         ({"organization_url": "http://example.com"}, "https"),
     ],
@@ -81,7 +81,7 @@ def test_an_experience_is_checked(change: dict[str, str], error: str) -> None:
 @pytest.mark.parametrize(
     ("change", "error"),
     [
-        ({"ended_on": "2026-05-02"}, "needs started_on"),
+        ({"ended_on": "2026-05-02"}, "needs a start date"),
         ({"started_on": "2026-05-02", "ended_on": "2026-05-01"}, "before it"),
         ({"format": " "}, "format"),
         ({"photos": [{"file": "a.png", "alt_text": ""}] * 2}, "listed twice"),

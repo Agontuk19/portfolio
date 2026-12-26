@@ -25,7 +25,7 @@ A module reads and writes only its own tables.
 | `portfolio` | `site_profile`, `skill_categories`, `skills`, `projects`, `project_skills`, `publications`, `experiences`, `experience_events`, `experience_event_photos`, `education` |
 | `blog` | `blog_posts`, `blog_tags`, `blog_post_tags` |
 | `contact` | `contact_messages` |
-| `insights` | `page_view_counts` |
+| `insights` | `page_view_counts`, `visitor_counts`, `daily_visitors` |
 | `shared` (technical) | `rate_limit_counters`, `audit_events` |
 
 ## Entity relationships
@@ -236,6 +236,16 @@ erDiagram
         varchar path PK
         varchar source_type PK
         integer views
+    }
+    visitor_counts {
+        date view_date PK
+        varchar country PK
+        varchar device PK
+        integer visitors
+    }
+    daily_visitors {
+        date view_date PK
+        bytea visitor_hash PK
     }
     rate_limit_counters {
         varchar scope PK
@@ -482,10 +492,30 @@ Composite primary key. No timestamps.
 | --- | --- | --- | --- | --- |
 | `view_date` | `date` | No | | UTC |
 | `path` | `varchar(200)` | No | | A known public page, without a query string |
-| `source_type` | `varchar(20)` | No | | `direct`, `internal`, `search`, `social` or `other` |
+| `source_type` | `varchar(20)` | No | | `direct`, `internal`, `search`, `linkedin`, `facebook`, `github`, `social` or `other` |
 | `views` | `integer` | No | `0` | At least 0. Incremented with an atomic upsert. |
 
 **Why not an events table?** Individual events are not justified. Basic analytics needs totals, and raw events would add personal data, unbounded growth and a retention job.
+
+### visitor_counts
+
+Composite primary key. No timestamps.
+
+| Column | Type | Null | Default | Rules |
+| --- | --- | --- | --- | --- |
+| `view_date` | `date` | No | | UTC |
+| `country` | `varchar(2)` | No | | Two capital letters. `XX` is unknown. |
+| `device` | `varchar(10)` | No | | `phone`, `tablet` or `computer` |
+| `visitors` | `integer` | No | `0` | At least 0. Incremented with an atomic upsert. |
+
+### daily_visitors
+
+Who was already counted on a day ([ADR-0021](../decisions/0021-counting-visitors.md)). Composite primary key. No timestamps.
+
+| Column | Type | Null | Default | Rules |
+| --- | --- | --- | --- | --- |
+| `view_date` | `date` | No | | UTC |
+| `visitor_hash` | `bytea` | No | | HMAC-SHA-256 of the date, address and browser name. Exactly 32 bytes. |
 
 ### rate_limit_counters
 
@@ -551,9 +581,10 @@ Delete the image row first and the stored object after commit. If the second ste
 | Sessions | Until idle or absolute expiry |
 | Rate limit counters | 24 hours |
 | Audit events | 90 days |
-| Page view totals | Indefinitely, since they contain no personal data |
+| Page view and visitor totals | Indefinitely, since they contain no personal data |
+| Hashes of the day's visitors | Until the first cleanup after the day ends |
 
-A daily [maintenance call](infrastructure.md#scheduled-work) removes expired rows. The same cleanup runs after each successful sign-in, in case the schedule stops. Exports kept by the owner are deleted after four weeks.
+A daily [maintenance call](infrastructure.md#scheduled-work) removes expired rows. The same cleanup runs after each successful sign-in, in case the schedule stops. The owner's [exports](infrastructure.md#backup-and-recovery) leave these rows out. Only the four newest are kept.
 
 ## Indexes
 
@@ -580,7 +611,7 @@ Not indexed on purpose: `status`, `is_featured` and `sort_order`, which have few
 
 The [migration rules](backend-architecture.md#migrations) apply. In addition:
 
-- The baseline migration is empty. Each phase adds only the tables it needs, in this order: `media_assets`, skills, projects and `site_profile`; then `admin_users`, `admin_sessions`, `rate_limit_counters` and `audit_events`; then the remaining content; then messages and page views.
+- The baseline migration is empty. Each phase adds only the tables it needs, in this order: `media_assets`, skills, projects and `site_profile`; then `admin_users`, `admin_sessions`, `rate_limit_counters` and `audit_events`; then the remaining content; then messages. Page views and visitors were brought forward to Phase 4.
 - **Expand and contract:** add nullable columns or new tables, deploy code that writes both, backfill, switch reads, and remove the old form in a later release.
 - Set a short `lock_timeout` so that a blocked migration fails instead of blocking the site.
 - Take a Neon snapshot before a destructive migration.

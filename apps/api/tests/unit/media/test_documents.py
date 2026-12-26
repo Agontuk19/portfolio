@@ -47,6 +47,9 @@ class FakeStorage:
     def get(self, object_name: str) -> bytes:
         return self.objects[object_name][0]
 
+    def delete(self, object_name: str) -> None:
+        self.objects.pop(object_name, None)
+
 
 def test_a_pdf_is_stored_unchanged_as_a_pdf() -> None:
     documents, storage = FakeDocuments(), FakeStorage()

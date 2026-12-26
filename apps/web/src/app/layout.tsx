@@ -24,6 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: name, template: `%s · ${name}` },
     description: profile.ok && profile.value ? profile.value.headline : undefined,
+    // The cover comes from `opengraph-image.tsx`. Title and description follow each page.
+    openGraph: { type: "website", siteName: name },
     // Remove in Phase 5, with the rest of the search metadata.
     robots: { index: false, follow: false },
     // Lets the release workflow check which version is live. The repository is public anyway.

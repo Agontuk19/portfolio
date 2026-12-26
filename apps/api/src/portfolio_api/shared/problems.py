@@ -12,9 +12,15 @@ from starlette.exceptions import HTTPException
 
 from portfolio_api.shared.errors import (
     AppError,
+    ConflictError,
     InvalidContentError,
+    InvalidFieldError,
     NotFoundError,
+    PayloadTooLargeError,
+    RateLimitedError,
+    UnauthenticatedError,
     UnavailableError,
+    UnsupportedMediaError,
 )
 
 if TYPE_CHECKING:
@@ -23,8 +29,13 @@ if TYPE_CHECKING:
 MEDIA_TYPE = "application/problem+json"
 
 _STATUS_BY_ERROR: dict[type[AppError], HTTPStatus] = {
+    ConflictError: HTTPStatus.CONFLICT,
+    PayloadTooLargeError: HTTPStatus.CONTENT_TOO_LARGE,
+    UnsupportedMediaError: HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
     InvalidContentError: HTTPStatus.UNPROCESSABLE_ENTITY,
     NotFoundError: HTTPStatus.NOT_FOUND,
+    RateLimitedError: HTTPStatus.TOO_MANY_REQUESTS,
+    UnauthenticatedError: HTTPStatus.UNAUTHORIZED,
     UnavailableError: HTTPStatus.SERVICE_UNAVAILABLE,
 }
 # Seconds a client should wait before retrying when the database is out of reach.
@@ -92,7 +103,15 @@ def install_problem_handlers(app: FastAPI) -> None:
             (code for kind, code in _STATUS_BY_ERROR.items() if isinstance(error, kind)),
             HTTPStatus.INTERNAL_SERVER_ERROR,
         )
-        return _respond(status, error.code, error.detail)
+        fields = (
+            [FieldProblem(field=error.field, code="invalid", message=error.message)]
+            if isinstance(error, InvalidFieldError)
+            else None
+        )
+        response = _respond(status, error.code, error.detail, fields)
+        if error.retry_after is not None:
+            response.headers["Retry-After"] = str(error.retry_after)
+        return response
 
     @app.exception_handler(OperationalError)
     @app.exception_handler(PoolTimeoutError)

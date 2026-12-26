@@ -16,11 +16,8 @@ export const config = {
   matcher: [
     {
       // Images and build assets are not documents, so they need no policy.
-      source: "/((?!_next/static|_next/image|media/|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
+      // Prefetched pages do need one, because a browser may show the copy it fetched.
+      source: "/((?!_next/static|media/|favicon.ico).*)",
     },
   ],
 };

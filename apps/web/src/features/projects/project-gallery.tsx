@@ -113,7 +113,7 @@ export function ProjectGallery({ projects }: Readonly<{ projects: readonly Proje
           </p>
           <ul
             // Every row is as tall as the tallest, so all the cards are the same size.
-            className="mt-9 grid gap-6 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-9 grid grid-cols-1 gap-6 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-3"
             aria-labelledby="projects-title"
           >
             {shown.map((project, index) => (

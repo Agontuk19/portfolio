@@ -53,6 +53,9 @@ class FakeStorage:
             raise NotFoundError("missing")
         return self.objects[object_name]
 
+    def delete(self, object_name: str) -> None:
+        self.objects.pop(object_name, None)
+
 
 class FakeEncoder:
     def __init__(self) -> None:

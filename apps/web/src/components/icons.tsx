@@ -49,3 +49,16 @@ export function ArrowUpRightIcon({
     </svg>
   );
 }
+
+/** Tiles, for the dashboard's overview. */
+export function OverviewIcon({ className = "size-6" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M4 5.5h9v6H4zM17 5.5h3v6h-3zM4 15.5h4v3H4zM12 15.5h8v3h-8z"
+        strokeWidth="2"
+        {...stroke}
+      />
+    </svg>
+  );
+}

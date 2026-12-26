@@ -44,7 +44,7 @@ Details are in [infrastructure](../architecture/infrastructure.md).
 | Neon: 100 compute hours, about 400 hours awake at the smallest size | Public data is cached, so that visits do not wake the database |
 | Neon: 1 GB of storage, 5 GB of transfer | Images are kept out of the database and out of Neon |
 | Neon: 6 hours of restore history, no scheduled backups | The owner makes a weekly export. **Up to 7 days of changes can be lost, instead of 24 hours.** |
-| Logs last one hour and cannot raise alerts | Audit events are stored. Notifications need [OQ-6](open-questions.md#oq-6-notifications-and-uptime). |
+| Logs last one hour and cannot raise alerts | Audit events are stored. Alerts follow [ADR-0020](0020-alerts-without-new-services.md). |
 | No record of who read a secret | Detection is weaker than in ADR-0014. Vercel secrets cannot be read back after saving. |
 | The database is reachable from the internet | Encrypted connections, long random passwords and a role that cannot change the schema |
 | Requests are limited to 4.5 MB | Uploads are limited to 4 MB instead of 5 MB |

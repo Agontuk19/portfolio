@@ -31,3 +31,7 @@ def is_link(column: str) -> CheckConstraint:
 
 def at_least_zero(column: str) -> CheckConstraint:
     return CheckConstraint(f"{column} >= 0", name=f"{column}_at_least_zero")
+
+
+def is_hash(column: str) -> CheckConstraint:
+    return CheckConstraint(f"octet_length({column}) = 32", name=f"{column}_is_sha256")

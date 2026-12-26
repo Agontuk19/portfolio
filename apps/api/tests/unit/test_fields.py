@@ -1,12 +1,14 @@
+from typing import Annotated
+
 import pytest
 from pydantic import BaseModel, Field, ValidationError
 
-from portfolio_api.shared.fields import Email, Link, OptionalLink, OptionalText, Slug, Text
+from portfolio_api.shared.fields import Blankable, Email, Link, OptionalLink, Slug, Text
 
 
 class Form(BaseModel):
     title: Text = Field(max_length=5)
-    note: OptionalText = None
+    note: Blankable[Annotated[str, Field(max_length=20)]] = None
     slug: Slug = "a"
     link: Link = "https://example.com"
     optional_link: OptionalLink = None
@@ -27,6 +29,11 @@ def test_control_characters_are_refused_but_tab_and_newline_are_allowed() -> Non
     assert Form(title="a\tb", note="line\nline").note == "line\nline"
     with pytest.raises(ValidationError):
         Form(title="a\x07b")
+
+
+def test_half_a_character_is_refused() -> None:
+    with pytest.raises(ValidationError):
+        Form(title="a\ud800")
 
 
 def test_blank_optional_text_becomes_null() -> None:
@@ -51,3 +58,10 @@ def test_slugs_follow_the_pattern(slug: str) -> None:
 def test_email_must_look_like_an_address() -> None:
     with pytest.raises(ValidationError):
         Form(title="a", email="not-an-address")
+
+
+def test_a_length_limit_ignores_an_empty_optional_field() -> None:
+    for empty in ("", " ", None):
+        assert Form(title="a", note=empty).note is None
+    with pytest.raises(ValidationError):
+        Form(title="a", note="x" * 21)

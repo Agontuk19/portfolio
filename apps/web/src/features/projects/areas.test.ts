@@ -6,6 +6,10 @@ describe("areaSlug", () => {
     expect(areaSlug("NLP/LLMs")).toBe("nlp-llms");
     expect(areaSlug("  Computer Vision ")).toBe("computer-vision");
   });
+
+  it("keeps names in other scripts apart", () => {
+    expect(areaSlug("বাংলা ভাষা")).toBe("বাংলা-ভাষা");
+  });
 });
 
 describe("areasOf", () => {

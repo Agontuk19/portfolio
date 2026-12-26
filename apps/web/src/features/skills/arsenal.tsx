@@ -11,6 +11,9 @@ import { projectsOf, skillsOf, type Pick } from "./links";
 
 type ProjectSummary = Schemas["ProjectSummary"];
 
+/** Projects that fit beside the board without scrolling. */
+const LISTED = 7;
+
 /** Calls back for a mouse only: a tap is a click, and must not count twice. */
 function withMouse(act: () => void) {
   return (event: PointerEvent) => {
@@ -70,15 +73,24 @@ export function Arsenal({
           <p className="text-mist mt-2 leading-[1.5] text-pretty">
             Pick a project to light up its tools, or a marked tool to see its projects.
           </p>
-          {/* A row to swipe on phones, tiles on tablets, a list beside the board on large screens. */}
+          {/* A row to swipe on phones and tablets, a list beside the board on large screens. With
+              many projects the list scrolls, instead of stretching the board beside it. */}
           <ul
-            className="-mx-5 mt-5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:auto-cols-fr md:grid-flow-col md:overflow-visible md:p-0 xl:flex-1 xl:auto-cols-auto xl:grid-flow-row xl:auto-rows-fr xl:gap-2"
+            className={cn(
+              "-mx-5 mt-5 flex snap-x gap-2.5 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:-mx-7 md:grid md:auto-cols-[minmax(150px,1fr)] md:grid-flow-col md:px-7 xl:mx-0 xl:auto-cols-auto xl:grid-flow-row xl:gap-2 xl:p-0",
+              projects.length > LISTED
+                ? "xl:max-h-[620px] xl:overflow-y-auto xl:[scrollbar-width:thin] xl:[scrollbar-color:var(--color-rule)_transparent]"
+                : "xl:flex-1 xl:auto-rows-fr xl:overflow-visible",
+            )}
             aria-label="Projects"
           >
             {projects.map((project) => {
               const lit = litProjects.has(project.slug);
               return (
-                <li key={project.slug} className="shrink-0 snap-start scroll-ml-5 md:min-w-0">
+                <li
+                  key={project.slug}
+                  className="shrink-0 snap-start scroll-ml-5 md:min-w-0 md:scroll-ml-7"
+                >
                   <button
                     type="button"
                     aria-pressed={lit}
@@ -102,7 +114,7 @@ export function Arsenal({
                     ) : (
                       <span className="bg-chip aspect-[2/1] w-24 shrink-0 rounded-[10px] md:w-full xl:w-24" />
                     )}
-                    <span className="leading-[1.25] font-semibold md:px-0.5 md:pb-1 md:text-[0.9375rem] xl:p-0 xl:text-base">
+                    <span className="line-clamp-3 min-w-0 leading-[1.25] font-semibold md:mx-0.5 md:mb-1 md:text-[0.9375rem] xl:m-0 xl:text-base">
                       {project.title}
                     </span>
                   </button>

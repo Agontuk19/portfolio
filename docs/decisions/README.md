@@ -25,6 +25,9 @@ An ADR records one significant decision, its context and its consequences. Unres
 | [0017](0017-region-budget-and-entry-point.md) | Region, budget and production entry point | Superseded by 0018 |
 | [0018](0018-free-hosting.md) | Free hosting on Vercel and Neon | Accepted |
 | [0019](0019-github-activity.md) | GitHub activity on the home page | Accepted |
+| [0020](0020-alerts-without-new-services.md) | Alerts without new services | Accepted |
+| [0021](0021-counting-visitors.md) | Counting visitors without tracking them | Accepted |
+| [0022](0022-encrypted-exports.md) | Encrypted exports on the owner's machine | Accepted |
 
 ## When to write one
 
@@ -34,7 +37,7 @@ Write an ADR when a decision adds or replaces a technology, changes a module or 
 
 1. Copy [template.md](template.md) to `NNNN-short-title.md`, using the next number.
 2. Set the status to **Proposed** and add it to the index.
-3. The repository owner accepts or rejects it. **Claude may propose an ADR but never accepts one on its own.**
+3. The repository owner accepts or rejects it. **Claude may propose an ADR but never accepts one on its own.** Since 2026-12-26 the owner has delegated technical decisions to Claude, which records that in the status. Looks, accounts, payments and secrets stay with the owner.
 4. Implement only after acceptance. Update affected documents in the same change.
 
 | Status | Meaning |

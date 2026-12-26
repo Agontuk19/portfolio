@@ -15,6 +15,10 @@ service-account*.json
 /apps/api/.media/
 /content/
 
+# Exports, which belong outside the repository
+*.export
+*.partial
+
 # Node.js and Next.js
 node_modules/
 .pnpm-store/

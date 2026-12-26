@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from portfolio_api.modules.portfolio.application import reading
@@ -13,6 +13,7 @@ from portfolio_api.modules.portfolio.presentation.schemas import (
     ProjectPage,
     SkillGroupList,
 )
+from portfolio_api.shared.columns import SLUG_PATTERN
 from portfolio_api.shared.problems import Problem
 
 router = APIRouter(tags=["portfolio"])
@@ -27,9 +28,9 @@ class ProjectQuery(BaseModel):
     # Unknown parameters are rejected, as the API contract requires.
     model_config = ConfigDict(extra="forbid")
 
-    skill: str | None = Field(default=None, max_length=80)
+    skill: str | None = Field(default=None, max_length=80, pattern=SLUG_PATTERN)
     featured: bool | None = None
-    page: int = Field(default=1, ge=1)
+    page: int = Field(default=1, ge=1, le=100_000)
     page_size: int = Field(default=20, ge=1, le=100)
 
 
@@ -56,7 +57,11 @@ def list_projects(
 
 
 @router.get("/projects/{slug}", operation_id="getProject", responses=_NOT_FOUND)
-def get_project(content: Content, images: Images, slug: str) -> ProjectDetail:
+def get_project(
+    content: Content,
+    images: Images,
+    slug: Annotated[str, Path(max_length=80, pattern=SLUG_PATTERN)],
+) -> ProjectDetail:
     return ProjectDetail.of(reading.get_project(content, images, slug))
 
 

@@ -100,12 +100,25 @@ def test_a_page_past_the_end_is_empty(seeded: TestClient) -> None:
     assert page["total"] == 2
 
 
-@pytest.mark.parametrize("query", [{"unknown": "1"}, {"page": "0"}, {"page_size": "101"}])
+@pytest.mark.parametrize(
+    "query",
+    [
+        {"unknown": "1"},
+        {"page": "0"},
+        {"page": "9" * 20},
+        {"page_size": "101"},
+        {"skill": "\0"},
+    ],
+)
 def test_invalid_query_parameters_are_refused(seeded: TestClient, query: dict[str, str]) -> None:
     response = seeded.get(f"{API}/projects", params=query)
 
     assert response.status_code == 422
     assert response.json()["code"] == "validation_error"
+
+
+def test_an_impossible_slug_is_refused(seeded: TestClient) -> None:
+    assert seeded.get(f"{API}/projects/%00").status_code == 422
 
 
 def test_skills_are_grouped_and_uncategorized_ones_are_left_out(seeded: TestClient) -> None:

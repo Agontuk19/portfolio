@@ -55,7 +55,9 @@ export function SkillCard({
       >
         <h3
           className={cn(
-            "font-bold tracking-[-0.02em] text-balance",
+            // The drawing gets smaller before a word of the name is broken.
+            "flex-1 font-bold tracking-[-0.02em] text-balance wrap-break-word",
+            !lead && "md:max-lg:flex-none md:max-lg:max-w-full",
             lead
               ? "text-[1.5rem] leading-[1.15] lg:text-[1.875rem] lg:leading-[1.12]"
               : "text-[1.375rem] leading-[1.15]",
@@ -66,7 +68,7 @@ export function SkillCard({
         <SkillArt
           index={index}
           className={cn(
-            "-mt-1 shrink-0 transition-transform duration-300 ease-out motion-safe:group-data-near/stage:transform-[translate(calc((var(--px)-0.5)*16px),calc((var(--py)-0.5)*12px))]",
+            "-mt-1 min-w-0 transition-transform duration-300 ease-out motion-safe:group-data-near/stage:transform-[translate(calc((var(--px)-0.5)*16px),calc((var(--py)-0.5)*12px))]",
             lead ? "w-[116px] lg:w-[190px]" : "w-[108px]",
           )}
         />

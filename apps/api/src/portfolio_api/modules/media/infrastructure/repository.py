@@ -1,9 +1,11 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.exc import IntegrityError
 
 from portfolio_api.modules.media.application.documents import PDF, NewDocument, StoredDocument
 from portfolio_api.modules.media.application.images import WEBP, ImageInfo, NewImage
+from portfolio_api.modules.media.application.managing import MediaAsset, MediaInUseError
 from portfolio_api.modules.media.application.reading import StoredObject
 from portfolio_api.modules.media.infrastructure.models import MediaAssetModel
 
@@ -18,6 +20,21 @@ def _info(row: MediaAssetModel) -> ImageInfo:
     if row.width is None or row.height is None:
         raise ValueError("Not an image.")
     return ImageInfo(row.id, row.alt_text, row.width, row.height)
+
+
+def _asset(row: MediaAssetModel) -> MediaAsset:
+    return MediaAsset(
+        id=row.id,
+        object_name=row.object_name,
+        alt_text=row.alt_text,
+        content_type=row.content_type,
+        byte_size=row.byte_size,
+        width=row.width,
+        height=row.height,
+        file_name=row.file_name,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
 
 
 def _document(row: MediaAssetModel) -> StoredDocument:
@@ -107,3 +124,27 @@ class SqlMediaRepository:
             .where(MediaAssetModel.id == document_id)
             .values(file_name=file_name, updated_at=func.now())
         )
+
+    def newest(self, offset: int, limit: int) -> list[MediaAsset]:
+        rows = self._session.scalars(
+            select(MediaAssetModel)
+            .order_by(MediaAssetModel.created_at.desc(), MediaAssetModel.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        return [_asset(row) for row in rows]
+
+    def total(self) -> int:
+        return self._session.scalars(select(func.count()).select_from(MediaAssetModel)).one()
+
+    def find(self, media_id: UUID) -> MediaAsset | None:
+        row = self._session.get(MediaAssetModel, media_id, populate_existing=True)
+        return None if row is None else _asset(row)
+
+    def delete(self, media_id: UUID) -> None:
+        try:
+            self._session.execute(delete(MediaAssetModel).where(MediaAssetModel.id == media_id))
+        except IntegrityError as error:
+            # Something began to use it since it was checked. The foreign keys have the last word.
+            self._session.rollback()
+            raise MediaInUseError from error

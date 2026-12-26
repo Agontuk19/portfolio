@@ -3,10 +3,13 @@ from typing import TYPE_CHECKING
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import PostgresDsn
+from pydantic import PostgresDsn, SecretStr
 
 from portfolio_api.main import build_app
-from portfolio_api.shared.config import Settings
+from portfolio_api.shared.config import (
+    DEVELOPMENT_TOTP_SECRET,
+    ServerSettings,
+)
 from portfolio_api.shared.problems import install_problem_handlers
 
 if TYPE_CHECKING:
@@ -54,8 +57,12 @@ def test_unexpected_error_reveals_nothing(failing_client: TestClient) -> None:
 
 @pytest.mark.parametrize(("environment", "status"), [("local", 200), ("production", 404)])
 def test_interactive_documentation_is_local_only(environment: Environment, status: int) -> None:
-    settings = Settings(
-        environment=environment, database_url=PostgresDsn("postgresql+psycopg://u@localhost/d")
+    settings = ServerSettings(
+        environment=environment,
+        database_url=PostgresDsn("postgresql+psycopg://u@localhost/d"),
+        totp_secret=SecretStr(DEVELOPMENT_TOTP_SECRET[::-1]),
+        address_hash_key=SecretStr("a" * 32),
+        cron_secret=SecretStr("b" * 32),
     )
 
     client = TestClient(build_app(settings))

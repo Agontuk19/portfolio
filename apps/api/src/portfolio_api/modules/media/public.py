@@ -2,6 +2,8 @@
 
 from typing import TYPE_CHECKING
 
+from sqlalchemy import func, select
+
 from portfolio_api.modules.media.application.documents import (
     InvalidDocumentError,
     StoredDocument,
@@ -15,6 +17,7 @@ from portfolio_api.modules.media.application.images import (
 )
 from portfolio_api.modules.media.dependencies import create_storage
 from portfolio_api.modules.media.infrastructure.encoder import PillowEncoder
+from portfolio_api.modules.media.infrastructure.models import MediaAssetModel
 from portfolio_api.modules.media.infrastructure.repository import SqlMediaRepository
 
 if TYPE_CHECKING:
@@ -32,12 +35,18 @@ __all__ = [
     "StoredDocument",
     "create_storage",
     "describe_images",
+    "stored_bytes",
 ]
 
 
 def describe_images(session: Session, ids: Iterable[UUID]) -> dict[UUID, ImageInfo]:
     """Alternative text and size of each image, for the given IDs that exist."""
     return SqlMediaRepository(session).describe(ids)
+
+
+def stored_bytes(session: Session) -> int:
+    """The size of every stored file together."""
+    return session.scalars(select(func.coalesce(func.sum(MediaAssetModel.byte_size), 0))).one()
 
 
 class MediaStore:

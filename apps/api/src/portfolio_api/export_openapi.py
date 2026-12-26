@@ -8,14 +8,14 @@ from pathlib import Path
 from pydantic import PostgresDsn
 
 from portfolio_api.main import build_app
-from portfolio_api.shared.config import Settings
+from portfolio_api.shared.config import ServerSettings
 
 _OUTPUT = Path(__file__).parents[2] / "openapi.json"
 
 
 def render_openapi() -> str:
     # The application is never started, so this address is never used.
-    settings = Settings(
+    settings = ServerSettings(
         environment="local",
         database_url=PostgresDsn("postgresql+psycopg://unused@localhost/unused"),
     )

@@ -47,7 +47,9 @@ function Showcase({ project, mirrored }: Readonly<{ project: ProjectSummary; mir
         className="bg-sand mt-4 h-0.5 w-20 origin-left scale-x-0 rounded-full transition-transform duration-500 ease-out group-focus-within:scale-x-100 group-hover:scale-x-100 motion-reduce:transition-none"
         aria-hidden="true"
       />
-      <p className="text-fog mt-4 text-lg leading-[1.55] text-pretty">{project.summary}</p>
+      <p className="text-fog mt-4 line-clamp-6 text-lg leading-[1.55] text-pretty">
+        {project.summary}
+      </p>
       <div className="relative z-10 mt-6 w-fit">
         <SkillChips skills={project.skills.slice(0, SHOWN_SKILLS)} tone="dark" />
       </div>
@@ -160,7 +162,7 @@ export function WorkSection({ projects, from, into }: WorkSectionProps) {
               <ArrowIcon className="size-4 transition-transform duration-300 group-hover/all:translate-x-1" />
             </Link>
           </div>
-          <div className="mt-12 grid gap-16 lg:mt-16 lg:gap-24">
+          <div className="mt-12 grid grid-cols-1 gap-16 lg:mt-16 lg:gap-24">
             {projects.map((project, index) => (
               <Showcase key={project.slug} project={project} mirrored={index % 2 === 1} />
             ))}

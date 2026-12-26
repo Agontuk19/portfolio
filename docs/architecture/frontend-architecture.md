@@ -75,13 +75,19 @@ Dependencies point one way: `app` → `features` → `components` and `lib`.
 
 - Markdown is rendered in Server Components by one shared component, following [ADR-0012](../decisions/0012-content-and-media.md). The dashboard preview uses the same component.
 - Home, About, page metadata and contact links read the profile through the API ([ADR-0015](../decisions/0015-editable-home-and-about.md)). If it is missing or unavailable, metadata falls back to a generic site title. Do not duplicate this content in code.
-- Analytics charts are server-rendered SVG with an accessible table of the same data.
+- Charts are SVG without a library, also rendered on the server. The visitor chart is a slider for the keyboard and screen readers, which reads out each day. Other charts write their numbers beside the marks.
 
 ## Dashboard
 
 - Every page, Server Action and administrative Route Handler verifies the session through `lib/auth`. A layout check alone is not enough, because layouts do not always run again on navigation.
 - Sign-in is one form with email, password and one-time code. The code field uses `autocomplete="one-time-code"` and a numeric keyboard, and password managers must work.
-- A 401 from the backend clears the cookie and leads to sign-in, without discarding form input.
+- Without a valid session, a page leads to sign-in. A save or upload says that the session ended and keeps what was written, so the owner can sign in again in another tab.
+- Project covers are shown whole. Before one is uploaded, the browser alone shows what project cards would cut off. The content security policy allows `data:` images for this, not `blob:`.
+- The dashboard moves with purpose: `components/liquid-edge.tsx` leans a curve towards what is in use, and view transitions carry a cover between the gallery and the editor. Both are decorative, and still for visitors who prefer reduced motion.
+- Every editor previews with the components of the public pages, so the preview cannot drift from them. A preview is made smaller with `components/desk/scaled`, not with CSS `zoom`, which Safari applies differently.
+- The paragraphs of About, the skill groups and the research cards each have a drawing, so their number is fixed in the code. The dashboard changes their words, not how many there are, and never leaves one empty.
+- Skills, projects, roles and events can grow without limit in the layout: long words break, card texts are cut after some lines, long lists scroll, and the home page shows at most three roles.
+- Editors share `components/desk`: form fields, the draft with its unsaved changes, and the layouts with a preview. Leaving with unsaved changes asks first.
 - Interface controls come from shadcn/ui. Forms use native form behavior and show field errors returned by the backend.
 
 ## State
@@ -130,7 +136,7 @@ Public pages target the "good" Core Web Vitals thresholds at the 75th percentile
 | Interaction to Next Paint | ≤ 200 ms |
 | Cumulative Layout Shift | ≤ 0.1 |
 
-Size images explicitly, use `next/image` and `next/font`, and justify any dependency that adds client JavaScript.
+Size images explicitly, use `next/image` and `next/font`. Next.js's image resizer is switched off, because images are stored in the sizes they are shown in and strangers could use it to spend the free allowance. Justify any dependency that adds client JavaScript.
 
 ## SEO
 
@@ -138,4 +144,17 @@ Each public page has a unique title, description, canonical URL, social metadata
 
 ## Errors
 
-Provide error, not-found and loading states at the route level. A failure in secondary content should not take down the page. Never show raw backend errors to visitors.
+Provide error and not-found states at the route level. A failure in secondary content should not take down the page. Never show raw backend errors to visitors.
+
+## Loading
+
+- The dashboard uses `loading.tsx`, which shows only after 0.3 seconds. The menu stays in place.
+- Public pages must not use `loading.tsx`. It would hide the content from visitors without JavaScript and answer missing pages with 200 instead of 404.
+- Instead, `LoadingScreen` covers a complete page while it opens and the signature is written, which takes about 2 seconds, and at most 4. A press or a key opens it at once. It returns when a click takes longer than 0.4 seconds. It is not shown without JavaScript, and styles remove it after 6 seconds if the scripts never arrive.
+
+## Shared links
+
+- `opengraph-image.tsx` draws the cover that messengers and social networks show beside a link. It serves every page, while the title and description follow the page.
+- The name and headline come from the profile, so the cover needs no change when they do. It shows the headline up to its first punctuation mark. Copies are kept for up to a day, and other services keep theirs for longer.
+- `src/assets` holds the two weights of Figtree that the cover needs, because the image renderer cannot read the files of `next/font`. Figtree is under the SIL Open Font License.
+- On Vercel, the address of the cover comes from the project's production domain.

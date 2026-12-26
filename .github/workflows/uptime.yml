@@ -1,0 +1,32 @@
+name: Uptime
+
+# GitHub emails the owner when this fails (ADR-0020). The page's content comes from a cache
+# that lasts a day, so the check does not keep the database awake.
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  home-page:
+    name: Home page
+    if: vars.PRODUCTION_WEB_URL != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+    steps:
+      - name: Request the home page
+        run: |
+          for attempt in 1 2 3; do
+            if page=$(curl --silent --show-error --fail --max-time 30 "$WEB_URL") &&
+              [[ $page != *"Some content is temporarily unavailable."* ]]; then
+              echo "The home page works."
+              exit 0
+            fi
+            echo "Attempt $attempt failed."
+            sleep 20
+          done
+          exit 1

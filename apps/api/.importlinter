@@ -8,6 +8,7 @@ name = Shared code never depends on features or composition
 type = layers
 layers =
     portfolio_api.asgi | portfolio_api.tasks
+    portfolio_api.provision | portfolio_api.backup
     portfolio_api.main
     portfolio_api.health
     portfolio_api.shared
@@ -88,8 +89,21 @@ type = forbidden
 allow_indirect_imports = True
 source_modules =
     portfolio_api.modules.portfolio
+    portfolio_api.modules.insights
 forbidden_modules =
     portfolio_api.modules.media.application
     portfolio_api.modules.media.dependencies
     portfolio_api.modules.media.infrastructure
     portfolio_api.modules.media.presentation
+
+[importlinter:contract:portfolio-public]
+name = Other modules use portfolio only through portfolio.public
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    portfolio_api.modules.insights
+forbidden_modules =
+    portfolio_api.modules.portfolio.application
+    portfolio_api.modules.portfolio.dependencies
+    portfolio_api.modules.portfolio.infrastructure
+    portfolio_api.modules.portfolio.presentation
