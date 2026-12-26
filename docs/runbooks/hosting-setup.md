@@ -67,6 +67,8 @@ Each project has a production address ending in `vercel.app` under Settings → 
 | Vercel `portfolio-web`, production only | `GITHUB_LOGIN` | Your GitHub account name |
 | Vercel `portfolio-web`, production only, **sensitive** | `GITHUB_TOKEN` | A fine-grained token from GitHub → Settings → Developer settings → Personal access tokens, with **Public repositories** access and no permissions. Give it an expiry date and note it, because the GitHub section disappears when the token expires. |
 
+In Vercel, **Environment Variables** is an entry in the project's own menu, not in its Settings. A changed variable takes effect with the next deployment, so **Redeploy** the project if none is due.
+
 In GitHub, under Settings → Environments, create `production`:
 
 1. Turn on **Required reviewers** and add yourself. Leave "Prevent self-review" off.
@@ -101,7 +103,9 @@ Use an environment secret, not a repository secret, for the migration address.
 
 In Vercel, under Storage → **Create** → **Blob**, create a store named `portfolio-media` with access **Private** and region **Singapore (sin1)**. Neither can change later.
 
-On the store's **Projects** tab, select **Connect to Project**, choose `portfolio-api` and production only, and tick **Add a read-write token env var to this connection**. Vercel adds `BLOB_STORE_ID` for the API, which uses short-lived OIDC tokens. The long-lived `BLOB_READ_WRITE_TOKEN` is for the import command on your machine. Copy it from the project's environment variables when the command asks, and never save it anywhere else.
+On the store's **Projects** tab, select **Connect to Project**, choose `portfolio-api` and production only, and leave **Add a read-write token env var to this connection** off. Never connect `portfolio-web`. Vercel adds `BLOB_STORE_ID` for the API, which uses short-lived OIDC tokens. **Redeploy** `portfolio-api` afterwards.
+
+The store's long-lived `BLOB_READ_WRITE_TOKEN` is only for the import command on your machine. Copy it from the store's page when the command asks, under `.env.local` → **Show secret**, and never save it anywhere else. Vercel recommends **Revoke Token** there. Do not revoke it while the import command is in use.
 
 ## 8. Protect the release branches
 
@@ -126,11 +130,11 @@ If Vercel answers with its earlier failed deployment instead of building, choose
 | Retry a failed deployment | **Redeploy** in Vercel, then re-run the failed job in GitHub |
 | Replace the database passwords | Repeat step 6, then **Redeploy** `portfolio-api`. The API cannot reach the database in between. |
 | Check protection | Run `.github/scripts/smoke-test.sh` with `WEB_URL` and `API_URL` set |
-| Update content | Release first if the file needs a new migration. Then, from the repository root, run `uv run --project apps/api python -m portfolio_api.tasks import-content content/<file>.json --production` and paste the API database address and `BLOB_READ_WRITE_TOKEN` from `portfolio-api` when asked. The website caches API data for a day, so [clear its cache](#clearing-the-website-cache) to show the change at once. See [content files](../development/development-workflow.md#content-files). |
+| Update content | Release first if the file needs a new migration. Then, from the repository root, run `uv run --project apps/api python -m portfolio_api.tasks import-content content/<file>.json --production` and paste two values when asked: the connection string from Neon's **Connect** button, because Vercel never shows the saved one again, and the [image store's token](#7-image-store). The command prints what it imported. The website caches API data for a day, so [clear its cache](#clearing-the-website-cache) to show the change at once. See [content files](../development/development-workflow.md#content-files). |
 
 ## Clearing the website cache
 
-Not rehearsed yet. The steps are from [Vercel's documentation](https://vercel.com/docs/data-cache).
+Used for the first content import on 2026-12-26. [Vercel's documentation](https://vercel.com/docs/data-cache) describes the caches.
 
 1. In `portfolio-web`, open **CDN** → **Caches**.
 2. Under **Purge cache**, select **All content**, and as the layer **Runtime and Data Cache**.

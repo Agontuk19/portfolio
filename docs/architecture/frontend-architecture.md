@@ -65,7 +65,7 @@ Dependencies point one way: `app` → `features` → `components` and `lib`.
 - Administrative reads and anything using a session are never cached.
 - State the caching behavior of every read. Do not rely on framework defaults, which have changed between major versions.
 - **The build must succeed with no backend available.** Do not fetch from the API in `generateStaticParams` or at module level.
-- Revalidation is therefore required for correctness, not a convenience. A test covers it for every kind of content. Confirm in Phase 3, with the first cached read, that Vercel applies it to all instances, and whether cached data survives a release.
+- Revalidation is therefore required for correctness, not a convenience. The dashboard adds it, with a test for every kind of content. Still to confirm on Vercel: that revalidating a tag reaches all instances. Until the dashboard does it, the owner [clears the cache](../runbooks/hosting-setup.md#clearing-the-website-cache) after an import.
 - Leave Cache Components and partial prerendering disabled. They are incompatible with the nonce.
 - Images from `/media/` are immutable and cached for a year by browsers and Vercel's CDN, which caches a function's response only when `Cache-Control` has `s-maxage`.
 - Cache keys begin with the release, because entries outlive a deployment and a new version must never read data shaped for an older one. Each deployment therefore wakes the database once.

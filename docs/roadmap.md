@@ -74,12 +74,15 @@ Projects, skills and the profile, from table to public page.
 
 The owner moved the profile here from Phase 5 on 2026-12-25, so that the approved home page has its introduction and portrait from the start. Until the dashboard exists, real content arrives through an import command.
 
-- Create the `media_assets`, skill, project and `site_profile` tables, with a repeatable development seed of synthetic data.
-- Add an import command that loads the owner's content from a file kept out of git, and stores images in Blob storage.
-- Implement the public profile, project, skill and media endpoints, and the public pages, including Markdown rendering.
-- Show GitHub activity on the home page ([ADR-0019](decisions/0019-github-activity.md)).
-- Establish the visual design, tokens, layout, CSP and error pages.
-- Set the reference patterns for layers, errors, data access and tests.
+- [x] Create the `media_assets`, skill, project and `site_profile` tables, with a repeatable development seed of synthetic data.
+- [x] Add an import command that loads the owner's content from a file kept out of git, and stores images in Blob storage.
+- [x] Implement the public profile, project, skill and media endpoints, and the public pages, including Markdown rendering.
+- [x] Show GitHub activity on the home page ([ADR-0019](decisions/0019-github-activity.md)).
+- [x] Establish the visual design, tokens, layout, CSP and error pages.
+- [x] Set the reference patterns for layers, errors, data access and tests.
+- [ ] Confirm on Vercel that revalidating one kind of content updates the site. Clearing the whole cache by hand works. Revalidation from code has no caller until the dashboard exists.
+
+The first release with the owner's content went live on 2026-12-26.
 
 **Exit:** the slice is live with the owner's content, tested at every level, cache revalidation is confirmed on Vercel, and the documents are corrected wherever practice proved them wrong.
 
