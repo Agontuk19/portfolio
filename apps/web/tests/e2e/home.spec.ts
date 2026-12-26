@@ -292,6 +292,35 @@ test("Contact leads to the home page's contact section from any page", async ({
   if (isMobile) await expect(menu).not.toHaveAttribute("open");
 });
 
+test("the signature returns to the top of the home page", async ({ page }) => {
+  await page.goto("/#collaborate");
+  await expect(page.locator("header")).toHaveAttribute("data-scrolled", "true");
+
+  await page.getByRole("banner").locator('a[href="/"]').click();
+
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page).toHaveURL("/");
+
+  // Again without a section in the address, where nothing would navigate.
+  await page.evaluate(() => {
+    window.scrollTo({ top: 1500, behavior: "instant" });
+  });
+  await page.getByRole("banner").locator('a[href="/"]').click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("the signature opens the home page at its top from any page", async ({ page }) => {
+  for (const address of ["/experience", "/projects", "/skills"]) {
+    await page.goto(address);
+    await page.getByRole("banner").locator('a[href="/"]').click();
+    await expect(page).toHaveURL("/");
+    await expect(page.locator("#hero-name")).toBeVisible();
+    // Long enough for a stray smooth scroll to show itself.
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+});
+
 test("the phone menu closes with Escape or a tap outside, which presses nothing else", async ({
   page,
   isMobile,

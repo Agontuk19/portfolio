@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { HeaderFrame } from "./header-frame";
+import { HomeLink } from "./home-link";
 import { ArrowIcon } from "./icons";
 import { NavLink } from "./nav-link";
 import { PhoneMenu } from "./phone-menu";
@@ -27,13 +27,10 @@ export function SiteHeader({ name, email }: SiteHeaderProps) {
       >
         Skip to content
       </a>
-      <Link
-        href="/"
-        className="text-cream hover:text-sand flex min-h-11 shrink-0 items-center transition-colors duration-300"
-      >
+      <HomeLink className="text-cream hover:text-sand flex min-h-11 shrink-0 items-center transition-colors duration-300">
         <Signature className="animate-sign h-[42px] w-auto lg:h-[52px]" />
         <span className="sr-only">{name ?? "Home"}</span>
-      </Link>
+      </HomeLink>
 
       <nav aria-label="Main" className="mx-auto hidden gap-5 md:flex lg:gap-7 xl:gap-10">
         {SECTIONS.map((section) => (
