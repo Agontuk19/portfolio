@@ -4,7 +4,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from portfolio_api.shared.errors import AppError
+from portfolio_api.shared.errors import PayloadTooLargeError, UnsupportedMediaError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -13,8 +13,16 @@ if TYPE_CHECKING:
 WEBP = "image/webp"
 
 
-class InvalidImageError(AppError):
-    code = "unsupported_media_type"
+MAX_BYTES = 4 * 1024 * 1024
+
+
+class InvalidImageError(UnsupportedMediaError):
+    """The file is not an accepted image."""
+
+
+class ImageTooLargeError(PayloadTooLargeError):
+    def __init__(self) -> None:
+        super().__init__("The image is larger than 4 MB.")
 
 
 @dataclass(frozen=True)
@@ -58,12 +66,16 @@ class ObjectStorage(Protocol):
         """Raise NotFoundError if nothing is stored under the name."""
         ...
 
+    def delete(self, object_name: str) -> None:
+        """Deleting what is not there succeeds, so that it can be tried again."""
+        ...
+
 
 class ImageEncoder(Protocol):
     def encode(self, data: bytes) -> EncodedImage:
         """Verify an uploaded image and re-encode it as WebP without metadata.
 
-        Raise InvalidImageError if it is not an accepted image.
+        Raise InvalidImageError if it is not an accepted image, or ImageTooLargeError.
         """
         ...
 

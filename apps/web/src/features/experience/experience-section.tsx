@@ -5,7 +5,7 @@ import { Markdown } from "@/components/markdown";
 import { SectionHeading } from "@/components/section-heading";
 import { formatPeriod } from "@/lib/format";
 import type { Experience } from "./data";
-import { byKind } from "./kinds";
+import { byKind, forHomePage } from "./kinds";
 import { LectureHall } from "./lecture-hall";
 
 const RIBBONS = [
@@ -21,7 +21,7 @@ const RIBBONS = [
   },
 ] as const;
 
-function Role({ role }: Readonly<{ role: Experience }>) {
+export function RoleSummary({ role }: Readonly<{ role: Experience }>) {
   return (
     <li>
       <p className="text-sand inline-flex items-center gap-2.5 font-semibold">
@@ -50,7 +50,7 @@ function Role({ role }: Readonly<{ role: Experience }>) {
         )}
       </p>
       {role.description_markdown && (
-        <Markdown className="text-cream mt-4 max-w-[46ch] text-lg leading-[1.55] text-pretty [&_a]:text-white [&_p]:my-0 [&_strong]:text-white">
+        <Markdown className="text-cream mt-4 line-clamp-5 max-w-[46ch] text-lg leading-[1.55] text-pretty [&_a]:text-white [&_p]:my-0 [&_strong]:text-white">
           {role.description_markdown}
         </Markdown>
       )}
@@ -87,15 +87,15 @@ export function ExperienceSection({
         <div className="mx-auto grid max-w-[1440px] gap-x-14 gap-y-0 px-[22px] pt-10 md:pb-[170px] grid-cols-1 md:grid-cols-2 md:items-center lg:items-end md:px-10 md:pt-12 lg:px-[50px] lg:pt-14 lg:pb-[244px] xl:px-[84px]">
           <div>
             <SectionHeading id="experience-title" title="Experience" tone="dark" />
-            <div className="mt-9 grid gap-12 lg:mt-11">
-              {byKind(experiences).map((kind) => (
+            <div className="mt-9 grid grid-cols-1 gap-12 lg:mt-11">
+              {byKind(forHomePage(experiences)).map((kind) => (
                 <div key={kind.name}>
                   <h3 className="border-accent-bar mb-6 border-b pb-3 text-lg font-semibold text-white">
                     {kind.name}
                   </h3>
                   <ul className="grid gap-10">
                     {kind.roles.map((role) => (
-                      <Role key={role.id} role={role} />
+                      <RoleSummary key={role.id} role={role} />
                     ))}
                   </ul>
                 </div>

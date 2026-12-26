@@ -31,6 +31,9 @@ class LocalFolderStorage:
         except FileNotFoundError as error:
             raise NotFoundError("No such image.") from error
 
+    def delete(self, object_name: str) -> None:
+        self._path(object_name).unlink(missing_ok=True)
+
 
 class BlobStorage:
     """A private Vercel Blob store.
@@ -58,5 +61,13 @@ class BlobStorage:
             return blob.get_blob(object_name, access="private").body
         except blob.BlobNotFoundError as error:
             raise NotFoundError("No such image.") from error
+        except (blob.BlobServiceNotAvailable, blob.BlobServiceRateLimited) as error:
+            raise UnavailableError("Image storage is unavailable.") from error
+
+    def delete(self, object_name: str) -> None:
+        try:
+            blob.delete_blob(object_name)
+        except blob.BlobNotFoundError:
+            return
         except (blob.BlobServiceNotAvailable, blob.BlobServiceRateLimited) as error:
             raise UnavailableError("Image storage is unavailable.") from error

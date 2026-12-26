@@ -21,6 +21,15 @@ export function HomeLink({
         event.preventDefault();
         if (window.location.hash) window.history.pushState(null, "", "/");
         window.scrollTo({ top: 0 });
+        // When the page shifts during the glide, the browser moves its end by as much. Finish the
+        // rest, but leave a visitor who stopped further down where they are.
+        window.addEventListener(
+          "scrollend",
+          () => {
+            if (window.scrollY < 100) window.scrollTo({ top: 0, behavior: "instant" });
+          },
+          { once: true },
+        );
       }}
     >
       {children}

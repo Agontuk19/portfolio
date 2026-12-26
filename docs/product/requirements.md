@@ -87,14 +87,14 @@ There is no registration and no other role.
 | ID | Feature | Requirement |
 | --- | --- | --- |
 | ADM-1 | Authentication | Sign in with password and one-time code, sign out, change password |
-| ADM-2 | Overview | Counts of drafts, published items and unread messages, and recent views |
+| ADM-2 | Overview | The first page after sign-in: visitors, technical status and recent activity. Unread messages follow with ADM-8. |
 | ADM-3 | Projects | Create, edit, publish, unpublish, delete, feature and order |
 | ADM-4 | Publications | Create, edit, publish, unpublish, delete and feature |
 | ADM-5 | Experience | Create, edit and delete |
 | ADM-6 | Education | Create, edit and delete |
 | ADM-7 | Blog | Create, edit, preview, publish, unpublish, delete and tag |
 | ADM-8 | Messages | List, read, archive and delete |
-| ADM-9 | Analytics | Page views over time, by page and by source type |
+| ADM-9 | Analytics | Visitors over time, by country and device, and views by page and source. Part of the overview. |
 | ADM-10 | Skills | Manage skills and categories |
 | ADM-11 | Media | Upload images with alternative text, and delete unused ones |
 | ADM-12 | Home and About | Edit the introduction, biography, portrait, contact email and links |
@@ -145,12 +145,13 @@ These were not in the owner's original list. The owner confirmed them on review:
 
 **ADM-8 Messages**
 - Opening a message marks it read. Unread and archived messages can be filtered.
-- The dashboard shows how many messages are unread. Notification outside the dashboard is [OQ-6](../decisions/open-questions.md#oq-6-notifications-and-uptime).
+- The dashboard shows how many messages are unread. There is no notification outside the dashboard ([ADR-0020](../decisions/0020-alerts-without-new-services.md)).
 - Messages are deleted automatically 12 months after they arrive.
 
 **ADM-9 Analytics**
-- Shows daily views for a chosen range up to 366 days, top pages and source types.
-- Collects no cookies, identifiers or IP addresses. It counts views, not people, and says so.
+- Shows the last 7 days, 30 days or 12 months, compared with the period before once that was counted too.
+- Counts people per day without cookies or stored addresses ([ADR-0021](../decisions/0021-counting-visitors.md)), and says so.
+- The owner's visits are not counted while they are signed in.
 
 ## Non-functional requirements
 
@@ -162,7 +163,7 @@ These were not in the owner's original list. The owner confirmed them on review:
 | NFR-4 | API latency | 95% of warm requests complete within 300 ms, excluding uploads and sign-in |
 | NFR-5 | Availability | Best effort, 99.5% monthly objective, no contractual guarantee |
 | NFR-6 | Recovery | Lose at most 7 days of data, restore within 4 hours |
-| NFR-7 | Privacy | Personal data is limited to contact messages and the owner's account |
+| NFR-7 | Privacy | Personal data is limited to contact messages, the owner's account and [hashes kept for a day](../decisions/0021-counting-visitors.md) |
 | NFR-8 | SEO | Metadata, sitemap and structured data on public pages. The dashboard is never indexed. |
 | NFR-9 | Compatibility | Current versions of major browsers. Usable from 320 px wide. |
 | NFR-10 | Operability | A current failure can be diagnosed from logs, which are kept for one hour. A release can be rolled back within minutes. |
@@ -173,4 +174,4 @@ Published content must remain readable without client JavaScript. The contact fo
 
 ## Out of scope for the first release
 
-Registration, comments, likes, newsletters, full-text search, multiple languages, scheduled publishing, revision history, multiple administrators, file downloads other than images, replying to messages from the dashboard, and visitor-level analytics.
+Registration, comments, likes, newsletters, full-text search, multiple languages, scheduled publishing, revision history, multiple administrators, file downloads other than images, replying to messages from the dashboard, and following individual visitors.

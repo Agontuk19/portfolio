@@ -18,8 +18,15 @@ export default defineConfig({
   reporter: isCI ? "github" : "list",
   use: { baseURL: "http://localhost:3100", trace: "retain-on-failure" },
   projects: [
-    { name: "desktop", use: devices["Desktop Chrome"] },
-    { name: "mobile", use: devices["Pixel 7"] },
+    { name: "desktop", use: devices["Desktop Chrome"], testIgnore: "admin.spec.ts" },
+    { name: "mobile", use: devices["Pixel 7"], testIgnore: "admin.spec.ts" },
+    {
+      // Changes the content that the others read, so it runs after them.
+      name: "admin",
+      use: devices["Desktop Chrome"],
+      testMatch: "admin.spec.ts",
+      dependencies: ["desktop", "mobile"],
+    },
   ],
   webServer: [
     {

@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14,<3.15"
 dependencies = [
   "alembic>=1.20,<2",
+  "argon2-cffi>=25.1,<26",
   "certifi>=2026.1",
   "fastapi>=0.168,<0.169",
   "pillow>=13,<14",
@@ -13,6 +14,8 @@ dependencies = [
   "pydantic>=2.14,<3",
   "pydantic-settings>=2.16,<3",
   # ADR-0009 approves the 2.0 line. Moving to 2.1 is a separate decision.
+  "pyotp>=2.12,<3",
+  "python-multipart>=0.0.37,<0.1",
   "sqlalchemy>=2.0,<2.1",
   "uvicorn>=0.58,<0.59",
   "vercel-blob>=0.6,<0.7",
@@ -20,6 +23,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "cryptography>=46",
   "httpx2>=2.18,<3",
   "import-linter>=2.18,<3",
   "mypy>=2.5,<3",
@@ -54,11 +58,11 @@ ignore = ["E501", "TRY003"]
 
 [tool.ruff.lint.per-file-ignores]
 # Import cost does not matter in tests and migrations, so keep their imports plain.
-# Fakes implement ports, so they accept arguments they do not need.
-"tests/**" = ["S101", "TC", "ARG"]
+# Fakes implement ports, so they accept arguments they do not need. Test passwords are made up.
+"tests/**" = ["S101", "S105", "S106", "TC", "ARG"]
 "migrations/**" = ["TC"]
 # Commands talk to the person running them.
-"src/portfolio_api/tasks.py" = ["T20"]
+"src/portfolio_api/{provision,tasks}.py" = ["T20"]
 
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-base-classes = [

@@ -73,7 +73,7 @@ Clients branch on `code`, never on text. `errors` appears only for validation. F
 
 | Status | Codes | Meaning |
 | --- | --- | --- |
-| 401 | `invalid_credentials`, `session_required` | Login failed for any reason, or the session is missing or expired |
+| 401 | `invalid_credentials`, `session_required`, `unauthenticated` | Login failed for any reason, the session is missing or expired, or a maintenance call has the wrong secret |
 | 404 | `not_found` | Missing or, on public endpoints, not published |
 | 409 | `slug_taken`, `name_taken`, `doi_taken`, `slug_locked`, `in_use` | Conflict with current state |
 | 413 | `payload_too_large` | Body or file is too large |
@@ -137,9 +137,10 @@ A name in *italics* is computed and is not a column. `?` marks a nullable field.
 | --- | --- |
 | `AdminProfile` | `ProfileInput` fields and `created_at`, `updated_at`, *portrait?* (`Image`) |
 | `AdminProject`, `AdminPublication`, `AdminPost` | The matching input fields and `id`, `status`, `published_at?`, `created_at`, `updated_at`, plus *cover?* (`Image`) for projects and posts |
-| `AdminProjectListItem`, `AdminPostListItem` | `id`, `slug`, `title`, `status`, `published_at?`, `updated_at`. Projects add `is_featured` and `sort_order`. |
+| `AdminProjectListItem`, `AdminPostListItem` | `id`, `slug`, `title`, `status`, `published_at?`, `updated_at`. Projects add `area`, `is_featured`, `sort_order` and *cover?* (`Image`), because the dashboard lists them by cover. |
+| `SkillChoice` | `id`, `slug`, `name`, *category?* (its name) |
 | `AdminExperience`, `AdminEducation`, `AdminSkill`, `AdminSkillCategory`, `AdminTag` | The matching input fields and `id`, `created_at`, `updated_at` |
-| `MediaAsset` | `Image` fields and `content_type`, `byte_size`, `created_at`, `updated_at` |
+| `MediaAsset` | `Image` fields, with null sizes for a PDF, and `content_type`, `byte_size`, `file_name?`, `used_by` (where it is used), `created_at`, `updated_at` |
 | `ContactMessage` | `id`, `sender_name`, `sender_email`, `subject?`, `message`, `status`, `created_at`, `updated_at` |
 
 ## Public endpoints
@@ -164,7 +165,7 @@ Access level: **Service**.
 
 **`POST /contact-messages`** takes `sender_name`, `sender_email`, `subject?`, `message` and *website*. `message` must be 10 to 5,000 characters. *website* is a honeypot hidden from people: if it is not empty, the API returns 204 and stores nothing. Email is checked for format only.
 
-**`POST /page-views`** takes `path` and `source_type`. The path must be a known static page or the address of a published project or post. Otherwise the API returns 204 and records nothing, which prevents unlimited rows. The BFF derives `source_type` from the referrer, discards the referrer and skips obvious bots and signed-in requests.
+**`POST /page-views`** takes `path`, `source_type` (`direct`, `internal`, `search`, `linkedin`, `facebook`, `github`, `social` or `other`), `device` (`phone`, `tablet` or `computer`) and `country`, a two-letter code or `XX`. `X-Client-Agent` carries the browser's name, which only helps to [tell visitors apart for a day](../decisions/0021-counting-visitors.md). The path must be a known static page or the address of a published project. Otherwise the API returns 204 and records nothing, which prevents unlimited rows. The BFF derives the values from the request, discards the referrer and skips obvious bots and signed-in requests.
 
 ## Authentication endpoints
 
@@ -197,9 +198,11 @@ Access level: **Session**. All paths begin with `/admin`.
 | `POST /admin/{type}/{id}/publish` | 200 | 404, 422 `not_publishable` |
 | `POST /admin/{type}/{id}/unpublish` | 200 | 404 |
 
-- List filter: `status`. Sort: `updated_at` (default, descending), `title`, `published_at`, and `sort_order` for projects.
+- Projects are few and shown together, so their list is not paged, filtered or sorted: `items` holds all of them in public order.
+- Other lists filter by `status`. Sort: `updated_at` (default, descending), `title`, `published_at`.
 - Lists return the `ListItem` schema for projects and posts, and `AdminPublication` for publications.
 - Publish and unpublish are idempotent.
+- At most three projects are featured, drafts included, because the home page has three places. A fourth is refused with 409 `home_page_full`.
 - `not_publishable` applies to a post with a blank body. An edit that would blank the body of a published post returns the same error.
 - An ID in `skill_ids`, `tag_ids` or `cover_media_id` that does not exist is a 422 field error.
 
@@ -212,9 +215,18 @@ Access level: **Session**. All paths begin with `/admin`.
 
 `PUT` creates the profile if it does not exist. There is no delete.
 
+`/admin/profile` is planned. Until then, the dashboard edits two parts of a profile that the import created:
+
+| Method and path | Request | Success | Errors |
+| --- | --- | --- | --- |
+| `GET /admin/about` | | 200: `about_markdown` | 404 before the first import |
+| `PUT /admin/about` | `about_markdown` | 200, as saved | 404 |
+| `GET /admin/research` | | 200: *items*, each with `title` and `status` | 404 before the first import |
+| `PUT /admin/research` | *items*, in display order | 200, as saved | 404 |
+
 ### Simple collections
 
-`{type}` is `experiences`, `education`, `skills`, `skill-categories` or `tags`.
+`{type}` is `experiences`, `education` or `tags`.
 
 | Method and path | Success | Errors |
 | --- | --- | --- |
@@ -222,20 +234,35 @@ Access level: **Session**. All paths begin with `/admin`.
 | `POST /admin/{type}` | 201 | 409 `name_taken` or `slug_taken` |
 | `GET /admin/{type}/{id}` | 200 | 404 |
 | `PUT /admin/{type}/{id}` | 200 | 404, 409 `name_taken` or `slug_taken` |
-| `DELETE /admin/{type}/{id}` | 204 | 404, 409 `in_use` for skills and categories |
+| `DELETE /admin/{type}/{id}` | 204 | 404 |
 
-Experience and education have no name or slug conflicts. The slug of a skill or tag may change at any time, since it only appears in filters.
+Experiences are built, the others are planned. An experience is saved with all of its events, and names photos with `photo_ids`.
+
+### Skills
+
+Skills and their groups are arranged together, so they are saved together:
+
+| Method and path | Request | Success | Errors |
+| --- | --- | --- | --- |
+| `GET /admin/skills` | | 200, `SkillChoice` items for the project editor | |
+| `GET /admin/skill-board` | | 200 `AdminSkillBoard` | |
+| `PUT /admin/skill-board` | `SkillBoardInput`: every group and skill, in display order | 200 `AdminSkillBoard` | 409 `in_use` if a project uses a skill that was left out. An unknown ID or a repeated name is a 422 |
+
+- An entry without an ID is new. A stored one that is left out is deleted.
+- *unlisted* holds skills that projects can use but the skills section leaves out.
+
+Experience and education have no name or slug conflicts. The slug of a tag may change at any time, since it only appears in filters.
 
 ### Media
 
 | Method and path | Request | Success | Errors |
 | --- | --- | --- | --- |
 | `GET /admin/media` | paging, newest first | 200, page of `MediaAsset` | |
-| `POST /admin/media` | multipart: *file*, `alt_text` | 201 `MediaAsset` | 413, 415, 422 |
+| `POST /admin/media` | multipart: *file*, `alt_text?` | 201, `Image` fields | 413, 415, 422, 503 while another image is processed |
 | `PATCH /admin/media/{id}` | `alt_text` | 200 `MediaAsset` | 404 |
 | `DELETE /admin/media/{id}` | | 204 | 404, 409 `in_use` |
 
-Files are JPEG, PNG or WebP, up to 4 MB and 40 megapixels. See [file uploads](../security/security-architecture.md#file-uploads).
+Uploading a file that is already stored returns the existing image with the new `alt_text`. Files are JPEG, PNG or WebP, up to 4 MB and 40 megapixels. See [file uploads](../security/security-architecture.md#file-uploads).
 
 ### Messages
 
@@ -252,11 +279,13 @@ A `GET` does not change state. The dashboard marks a message as read with a sepa
 
 | Method and path | Query | Success |
 | --- | --- | --- |
-| `GET /admin/overview` | | 200: *drafts* and *published*, each with counts for projects, publications and posts, *unread_messages*, *views_last_30_days* and *last_export_at* |
-| `GET /admin/audit-events` | *page*, *page_size* | 200: page of `id`, `event_type`, `details`, `created_at`, newest first. Address hashes are never returned. |
-| `GET /admin/analytics/page-views` | *from*, *to*: inclusive dates, at most 366 days, default last 30 | 200: *total*, *by_day* (`date`, `views`), *top_pages* (`path`, `views`, at most 20), *by_source* (`source_type`, `views`) |
+| `GET /admin/visits` | *days*: 7, 30 (default) or 365 | 200: `visitors`, `visitors_before`, `views`, `counting_since`, `by_day` (`date`, `visitors`, `views`), `pages` (`path`, `title`, `views`), `sources`, `countries` and `devices` (each `name`, `count`) |
+| `GET /admin/system` | | 200: `database_ms`, `database_bytes`, `media_bytes`, `last_maintenance_at`, `last_export_at`, and `events` and `alerts` (each `event_type`, `details`, `created_at`) |
 
-Days without views are included with zero, so charts need no gap handling.
+- Days are in UTC and include today. Days without visitors are included with zero.
+- `visitors_before` is null until the whole period before was counted.
+- `pages` and `countries` hold the top five. `sources` leaves out moves between the site's own pages.
+- `alerts` holds the last three suspicious sign-ins of the past week ([ADR-0020](../decisions/0020-alerts-without-new-services.md)). `events` holds the newest five of the rest, without the daily cleanup. Address hashes are never returned.
 
 ## Health endpoints
 

@@ -8,9 +8,9 @@ Phases are ordered by dependency and risk, not by date. A phase is finished when
 | 1 | Scaffolding and quality gates | Empty applications, CI | Complete |
 | 2 | Walking skeleton in the cloud | Deployment pipeline | Complete |
 | 3 | First vertical slice | PUB-3, PUB-4, the Home introduction | In progress |
-| 4 | Owner access and project management | ADM-1, ADM-3, ADM-10, ADM-11, ADM-13 | Planned |
+| 4 | Owner access and project management | ADM-1, ADM-2, ADM-3, ADM-9, ADM-10, ADM-11, ADM-13 | In progress |
 | 5 | Remaining content | PUB-1, 2, 5 to 8; ADM-4 to 7, ADM-12 | Planned |
-| 6 | Contact, analytics and overview | PUB-9; ADM-2, 8, 9 | Planned |
+| 6 | Contact | PUB-9; ADM-8 | Planned |
 | 7 | Hardening and launch | Production readiness | Planned |
 
 ## Phase 1: Scaffolding and quality gates
@@ -89,25 +89,33 @@ The first release with the owner's content went live on 2026-12-26. Clearing the
 
 Authentication comes with the first feature that needs it.
 
-- Implement provisioning, sign-in with both factors, sessions, throttling and password change.
-- Store and show audit events. Add the export command, and the notification chosen in [OQ-6](decisions/open-questions.md#oq-6-notifications-and-uptime).
-- Rehearse provisioning and recovery, and turn the procedure into a runbook.
-- Build the dashboard shell and project, skill and media management.
-- Revalidate the affected cached data after every change, and confirm on Vercel that the live site updates in every instance.
+- [x] Implement provisioning, sign-in with both factors, sessions, throttling and password change in the API.
+- [x] Build the sign-in page.
+- [x] Build the password page.
+- [x] Store audit events, and remove expired data every day.
+- [x] Build the overview with visitors, technical status and audit events. The owner moved it here from Phase 6 on 2026-12-26.
+- [x] Add the export command, and the uptime check from [ADR-0020](decisions/0020-alerts-without-new-services.md).
+- [x] Rehearse provisioning and recovery locally, and turn the procedure into a [runbook](runbooks/backup-and-recovery.md).
+- [x] Build the dashboard shell and project management, with cover upload.
+- [x] Build About, experience, research and skill management. The owner moved all but skills here from Phase 5 on 2026-12-26.
+- [x] Build media management.
+- [x] Do the focused [security review](security/security-architecture.md#security-reviews).
+- [x] Revalidate the affected cached data after every change.
+- Confirm on Vercel that the live site updates in every instance.
 
 **Exit:** the owner can publish a project without a deployment, the live site shows it within five minutes, and the authentication, CSRF and upload tests in [verification](security/security-architecture.md#verification) pass. A focused security review is complete.
 
 ## Phase 5: Remaining content
 
-- Add publications, education and blog, and experience management in the dashboard, on both sides, reusing the established patterns.
+- Add publications, education and blog on both sides, reusing the established patterns, and editing of the rest of the profile in the dashboard.
 - Complete Home and About with the remaining sections, then metadata, sitemap and RSS.
 
 **Exit:** all listed requirements meet their acceptance criteria, and public pages meet the accessibility and performance targets.
 
-## Phase 6: Contact, analytics and overview
+## Phase 6: Contact
 
 - Add the contact form, message management and daily retention.
-- Add page view totals, analytics and the overview.
+- Show unread messages in the overview.
 
 **Exit:** limits and automatic deletion are proven by tests, and a privacy notice describes what is stored.
 

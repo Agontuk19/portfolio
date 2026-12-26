@@ -2,20 +2,40 @@
 
 import io
 import warnings
+from threading import Lock
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from portfolio_api.modules.media.application.images import EncodedImage, InvalidImageError
+from portfolio_api.modules.media.application.images import (
+    MAX_BYTES,
+    EncodedImage,
+    ImageTooLargeError,
+    InvalidImageError,
+)
+from portfolio_api.shared.errors import UnavailableError
 
-MAX_BYTES = 4 * 1024 * 1024
 MAX_PIXELS = 40_000_000
+# Wider than any place on the site shows an image, even on a sharp screen.
+MAX_SIDE = 2560
 ACCEPTED_FORMATS = ("JPEG", "PNG", "WEBP")
+
+
+# A decoded image can take over 100 MB, so each process handles one at a time.
+_ONE_AT_A_TIME = Lock()
 
 
 class PillowEncoder:
     def encode(self, data: bytes) -> EncodedImage:
         if len(data) > MAX_BYTES:
-            raise InvalidImageError("The image is larger than 4 MB.")
+            raise ImageTooLargeError
+        if not _ONE_AT_A_TIME.acquire(timeout=5):
+            raise UnavailableError("Another image is being processed. Try again in a moment.")
+        try:
+            return self._encode(data)
+        finally:
+            _ONE_AT_A_TIME.release()
+
+    def _encode(self, data: bytes) -> EncodedImage:
         try:
             with warnings.catch_warnings():
                 # Pillow warns before its own limit. Ours is lower and checked below.
@@ -25,6 +45,7 @@ class PillowEncoder:
                         raise InvalidImageError("The image has more than 40 megapixels.")
                     image.load()
                     upright = ImageOps.exif_transpose(image)
+                    upright.thumbnail((MAX_SIDE, MAX_SIDE))
                     mode = "RGBA" if "A" in upright.getbands() else "RGB"
                     output = io.BytesIO()
                     # Nothing but pixels is written: EXIF, XMP and ICC data are left behind.

@@ -46,6 +46,8 @@ def create_database_engine(settings: Settings) -> Engine:
         max_overflow=1,
         pool_timeout=5,
         pool_pre_ping=True,
+        # Errors end up in logs, where the values of a statement do not belong.
+        hide_parameters=True,
         connect_args=connect_args,
     )
 

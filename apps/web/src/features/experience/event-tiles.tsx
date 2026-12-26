@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Fragment, useId, useState, type ReactNode } from "react";
+import { DotGrid } from "@/components/decor";
 import { cn } from "@/lib/utils";
 import type { ExperienceEvent } from "./data";
 import { PhotoSet } from "./photo-set";
@@ -22,13 +23,16 @@ type Tile = Readonly<{
 export function EventTiles({ tiles }: Readonly<{ tiles: readonly Tile[] }>) {
   const [open, setOpen] = useState<number | null>(null);
   const id = useId();
+  // Without any photos the tiles are plain text. With some, the others get a ground as well,
+  // so that every row stays level.
+  const hasPhotos = tiles.some(({ photos }) => photos.length > 0);
   return (
     <div className="grid grid-flow-row-dense grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-4 md:gap-y-4">
       {tiles.map((tile, index) => {
         const isOpen = open === index;
         const [cover] = tile.photos;
         return (
-          <Fragment key={tile.title}>
+          <Fragment key={index}>
             <button
               type="button"
               aria-expanded={isOpen}
@@ -41,21 +45,28 @@ export function EventTiles({ tiles }: Readonly<{ tiles: readonly Tile[] }>) {
                 isOpen ? "bg-fog/60" : "hover:bg-cream",
               )}
             >
-              {cover && (
+              {hasPhotos && (
                 <span className="bg-navy block aspect-[3/2] w-[92px] shrink-0 overflow-hidden rounded-[11px] md:w-full">
-                  <Image
-                    src={cover.url}
-                    alt=""
-                    width={cover.width}
-                    height={cover.height}
-                    unoptimized
-                    className="size-full object-cover transition-transform duration-500 ease-(--ease-out-soft) group-hover/tile:scale-[1.04]"
-                  />
+                  {cover ? (
+                    <Image
+                      src={cover.url}
+                      alt=""
+                      width={cover.width}
+                      height={cover.height}
+                      unoptimized
+                      className="size-full object-cover transition-transform duration-500 ease-(--ease-out-soft) group-hover/tile:scale-[1.04]"
+                    />
+                  ) : (
+                    <svg viewBox="0 0 150 100" className="size-full" aria-hidden="true">
+                      <circle cx="122" cy="88" r="52" className="fill-navy-glow" />
+                      <DotGrid x={18} y={20} columns={4} rows={3} />
+                    </svg>
+                  )}
                 </span>
               )}
               <span className="flex min-w-0 grow items-start gap-2 md:px-1.5 md:pt-3 md:pb-1.5">
                 <span className="grow">
-                  <span className="text-ink block text-base leading-tight font-semibold text-balance">
+                  <span className="text-ink line-clamp-4 text-base leading-tight font-semibold text-balance">
                     {tile.title}
                   </span>
                   <span className="text-slate mt-1 block text-[0.9375rem] leading-snug">

@@ -1,12 +1,16 @@
-"""Commands the owner runs on their own machine. They never print or store a secret."""
+"""Commands the owner runs on their own machine. They never store a secret."""
 
 import argparse
+import os
 import secrets
 import subprocess
 import sys
 from contextlib import nullcontext
+from datetime import UTC, datetime
 from getpass import getpass
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
 from typing import TYPE_CHECKING
 
 import psycopg
@@ -17,9 +21,17 @@ from sqlalchemy.exc import SQLAlchemyError
 from vercel.api import session as blob_session
 from vercel.blob import sync as blob
 
+from portfolio_api.backup import (
+    MIN_PASSPHRASE,
+    BackupError,
+    Summary,
+    export_name,
+    open_export,
+    remove_old_exports,
+    restore_export,
+    write_export,
+)
 from portfolio_api.modules.media.public import (
-    InvalidDocumentError,
-    InvalidImageError,
     MediaStore,
     create_storage,
 )
@@ -31,6 +43,7 @@ from portfolio_api.modules.portfolio.application.importing import (
 )
 from portfolio_api.modules.portfolio.infrastructure.writer import SqlContentWriter
 from portfolio_api.modules.portfolio.presentation.content_file import ContentFile
+from portfolio_api.provision import run_provisioning
 from portfolio_api.shared.config import Settings, load_settings
 from portfolio_api.shared.database import (
     VERIFIED_TLS,
@@ -44,9 +57,14 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
     from uuid import UUID
 
+    from portfolio_api.modules.media.public import ObjectStorage
+
 MIGRATION_ROLE = "portfolio_migrate"
 API_ROLE = "portfolio_api"
 CLIPBOARD_COMMAND = Path("/usr/bin/pbcopy")
+EXPORT_DIRECTORY = Path.home() / "Portfolio backups"
+_API_DIRECTORY = Path(__file__).parents[2]
+_CHECK_DATABASE = "portfolio_restore_check"
 _LOCAL_HOSTS = {"localhost", "127.0.0.1"}
 
 
@@ -145,7 +163,7 @@ def _blob_credentials(token: str) -> AbstractContextManager[object]:
 
 def _run_import(path: Path, production: bool) -> int:
     if production:
-        url = getpass("API connection string from Vercel (input stays hidden): ").strip()
+        url = getpass("API connection string from Neon (input stays hidden): ").strip()
         token = getpass("Blob read-write token from Vercel (input stays hidden): ").strip()
         settings = Settings(environment="production", database_url=PostgresDsn(url))
         scope: AbstractContextManager[object] = _blob_credentials(token)
@@ -159,7 +177,7 @@ def _run_import(path: Path, production: bool) -> int:
             place = ".".join(str(part) for part in problem["loc"]) or "file"
             print(f"{place}: {problem['msg']}", file=sys.stderr)
         return 1
-    except (AppError, InvalidImageError, InvalidDocumentError, OSError) as error:
+    except (AppError, OSError) as error:
         print(f"Failed: {error}", file=sys.stderr)
         return 1
     except (SQLAlchemyError, blob.BlobError) as error:
@@ -171,6 +189,111 @@ def _run_import(path: Path, production: bool) -> int:
         f"{result.skills} skills in {result.categories} categories, "
         f"{result.experiences} experiences" + (", and the profile." if result.profile else ".")
     )
+    return 0
+
+
+def _address(url: str, **changes: str) -> str:
+    return make_conninfo(**_connection_options(url.replace("+psycopg", "", 1)) | changes)
+
+
+def _target(production: bool) -> tuple[str, ObjectStorage, AbstractContextManager[object]]:
+    """Where to export from or restore to: the database, the file storage and its credentials."""
+    if not production:
+        settings = load_settings()
+        return _address(str(settings.database_url)), create_storage(settings), nullcontext()
+    url = getpass("Migration connection string from Neon (input stays hidden): ").strip()
+    token = getpass("Blob read-write token from Vercel (input stays hidden): ").strip()
+    settings = Settings(environment="production", database_url=PostgresDsn(url))
+    return _address(url), create_storage(settings), _blob_credentials(token)
+
+
+def _describe(summary: Summary) -> str:
+    rows = sum(summary.rows.values())
+    return f"{rows} rows and {summary.files} files, from {summary.created_at[:16]} UTC"
+
+
+def _export(directory: Path, production: bool) -> None:
+    passphrase = getpass(f"Passphrase, at least {MIN_PASSPHRASE} characters (input stays hidden): ")
+    if getpass("The same passphrase again: ") != passphrase:
+        raise BackupError("The passphrases differ.")
+    address, storage, credentials = _target(production)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    now = datetime.now(UTC)
+    path = directory / export_name(now, production=production)
+    with credentials:
+        summary = write_export(address, storage, passphrase, path, now)
+    print(f"Exported and read back {_describe(summary)}.\n{path}")
+    for old in remove_old_exports(directory):
+        print(f"Removed an older export: {old.name}")
+
+
+def _restore(path: Path, production: bool) -> None:
+    passphrase = getpass("Passphrase of the export (input stays hidden): ")
+    with open_export(path, passphrase) as export:
+        address, storage, credentials = _target(production)
+        with credentials:
+            restore_export(address, storage, export)
+    print(f"Restored {_describe(export.summary)}. Set up the account with set-admin-account.")
+
+
+def _check(path: Path) -> None:
+    """Restore into a temporary database on this machine, compare everything, and remove it."""
+    passphrase = getpass("Passphrase of the export (input stays hidden): ")
+    url = str(load_settings().database_url)
+    if _connection_options(url.replace("+psycopg", "", 1))["host"] not in _LOCAL_HOSTS:
+        raise BackupError("Exports are checked only against a database on this machine.")
+    started = perf_counter()
+    name = sql.Identifier(_CHECK_DATABASE)
+    drop = sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(name)
+    with (
+        open_export(path, passphrase) as export,
+        TemporaryDirectory() as folder,
+        psycopg.connect(_address(url), autocommit=True) as server,
+    ):
+        server.execute(drop)
+        server.execute(sql.SQL("CREATE DATABASE {}").format(name))
+        try:
+            check_url = url.rpartition("/")[0] + f"/{_CHECK_DATABASE}"
+            settings = Settings(
+                environment="local",
+                database_url=PostgresDsn(check_url),
+                media_directory=Path(folder),
+            )
+            subprocess.run(
+                [sys.executable, "-m", "alembic", "upgrade", "head"],
+                cwd=_API_DIRECTORY,
+                env=os.environ
+                | {"PORTFOLIO_ENVIRONMENT": "local", "PORTFOLIO_DATABASE_URL": check_url},
+                check=True,
+                capture_output=True,
+            )
+            restore_export(_address(check_url), create_storage(settings), export)
+        finally:
+            server.execute(drop)
+    seconds = perf_counter() - started
+    print(f"The export is good: {_describe(export.summary)}. Restored in {seconds:.1f} seconds.")
+
+
+def _run_backup(arguments: argparse.Namespace) -> int:
+    try:
+        if arguments.command == "export-content":
+            _export(arguments.directory, arguments.production)
+        elif arguments.command == "restore-export":
+            _restore(arguments.file, arguments.production)
+        else:
+            _check(arguments.file)
+    except (AppError, OSError) as error:
+        print(f"Failed: {error}", file=sys.stderr)
+        return 1
+    except (
+        psycopg.Error,
+        ValueError,
+        blob.BlobError,
+        subprocess.CalledProcessError,
+    ) as error:
+        # Messages can repeat parts of an address or token, so only the kind is shown.
+        print(f"Failed: {type(error).__name__}.", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -196,12 +319,50 @@ def main() -> int:
     importer.add_argument(
         "--production", action="store_true", help="write to production instead of locally"
     )
+    account = commands.add_parser(
+        "set-admin-account", help="create the account that signs in to the dashboard"
+    )
+    account.add_argument(
+        "--production", action="store_true", help="create it in production instead of locally"
+    )
+    account.add_argument(
+        "--reset", action="store_true", help="replace the existing account and end its sessions"
+    )
+    exporter = commands.add_parser(
+        "export-content", help="save the content and its files to an encrypted file"
+    )
+    exporter.add_argument(
+        "--directory", type=Path, default=EXPORT_DIRECTORY, help=f"default: {EXPORT_DIRECTORY}"
+    )
+    exporter.add_argument(
+        "--production", action="store_true", help="export production instead of the local copy"
+    )
+    restorer = commands.add_parser(
+        "restore-export", help="fill an empty database and file storage from an export"
+    )
+    restorer.add_argument("file", type=Path)
+    restorer.add_argument(
+        "--production", action="store_true", help="restore to production instead of locally"
+    )
+    checker = commands.add_parser(
+        "check-export", help="prove that an export can be restored, in a temporary database"
+    )
+    checker.add_argument("file", type=Path)
     arguments = parser.parse_args()
+    if arguments.command in {"export-content", "restore-export", "check-export"}:
+        return _run_backup(arguments)
     if arguments.command == "import-content":
         return _run_import(arguments.file, arguments.production)
+    if arguments.command == "set-admin-account" and not arguments.production:
+        return run_provisioning(_hand_over, production=False, reset=arguments.reset)
     if not CLIPBOARD_COMMAND.exists():
         print("This command hands over secrets through the macOS clipboard.", file=sys.stderr)
         return 1
+    if arguments.command == "set-admin-account":
+        try:
+            return run_provisioning(_hand_over, production=True, reset=arguments.reset)
+        finally:
+            _copy("")
 
     admin_url = getpass("Owner connection string from Neon (input stays hidden): ").strip()
     try:

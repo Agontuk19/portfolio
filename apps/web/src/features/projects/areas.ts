@@ -4,10 +4,14 @@ export type Area = Readonly<{ slug: string; name: string; count: number }>;
 
 /** An area's name as it appears in the address: "NLP/LLMs" becomes "nlp-llms". */
 export function areaSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+  return (
+    name
+      .toLowerCase()
+      // Letters and digits of any script, so that a Bangla name gets an address too. Its vowel
+      // signs are marks.
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+      .replace(/^-|-$/g, "")
+  );
 }
 
 /** The areas the projects cover, in the order the projects introduce them. */

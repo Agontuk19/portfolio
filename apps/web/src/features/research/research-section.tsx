@@ -21,7 +21,7 @@ const RIBBONS = [
 ] as const;
 
 /** One study as a small plate: the specimen on one side, its label on the other. */
-function Work({ work }: Readonly<{ work: ResearchWork }>) {
+export function ResearchCard({ work }: Readonly<{ work: ResearchWork }>) {
   const { name, topic } = splitTitle(work.title);
   return (
     <li className="flow-in bg-paper relative z-10 grid [--late:34%] [--shift:56px] rounded-3xl p-2.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -70,7 +70,7 @@ export function ResearchSection({ works }: Readonly<{ works: readonly ResearchWo
         />
         <ul className="grid max-w-[760px] gap-5 lg:w-full lg:justify-self-end">
           {works.map((work) => (
-            <Work key={work.title} work={work} />
+            <ResearchCard key={work.title} work={work} />
           ))}
         </ul>
       </div>

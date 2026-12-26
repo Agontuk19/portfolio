@@ -44,7 +44,8 @@ apps/api/
 │   ├── health.py               Health endpoints
 │   ├── export_openapi.py       Writes the document for type generation
 │   ├── asgi.py                 Entry point for Vercel
-│   ├── tasks.py                Commands the owner runs: content import, and from Phase 4 provisioning and export.
+│   ├── tasks.py                Commands the owner runs: content import, provisioning and exports
+│   ├── backup.py               Encrypted exports and their restore
 │   ├── shared/                 Configuration, logging, database, base errors, rate limiting, audit events
 │   └── modules/
 │       └── <module>/           identity, media, portfolio, blog, contact, insights
@@ -80,7 +81,7 @@ A module groups one business capability, not one table.
 | `portfolio` | Site profile, projects, skills, publications, experience, education | `media` |
 | `blog` | Posts and tags | `media` |
 | `contact` | Contact messages and their retention | None |
-| `insights` | Page view totals and the dashboard overview | `portfolio`, `blog`, `contact` |
+| `insights` | Page view and visitor totals, technical status and the dashboard overview | `portfolio`, `blog`, `contact` |
 
 This is the complete approved graph, checked by import-linter. [Database architecture](database.md#module-ownership) lists the tables each module owns.
 

@@ -39,3 +39,23 @@ export function formatDays(
       : `${String(value(start, "day"))} ${String(value(start, "month"))}`;
   return `${String(from)} to ${text(end)}`;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Whether an address part can be an ID, so that malformed ones never reach the backend. */
+export function isUuid(value: string): boolean {
+  return UUID.test(value);
+}
+
+/** "9.4 MB", in the units that hosts use for their limits. */
+export function formatBytes(bytes: number): string {
+  const units = ["bytes", "KB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit++;
+  }
+  const digits = unit > 0 && value < 10 ? 1 : 0;
+  return `${value.toFixed(digits)} ${String(units[unit])}`;
+}

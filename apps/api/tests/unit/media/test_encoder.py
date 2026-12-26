@@ -3,7 +3,7 @@ import io
 import pytest
 from PIL import Image
 
-from portfolio_api.modules.media.application.images import InvalidImageError
+from portfolio_api.modules.media.application.images import ImageTooLargeError, InvalidImageError
 from portfolio_api.modules.media.infrastructure import encoder as encoder_module
 from portfolio_api.modules.media.infrastructure.encoder import PillowEncoder
 
@@ -49,7 +49,7 @@ def test_an_accepted_image_type_is_still_checked() -> None:
 def test_large_files_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(encoder_module, "MAX_BYTES", 10)
 
-    with pytest.raises(InvalidImageError, match="4 MB"):
+    with pytest.raises(ImageTooLargeError):
         PillowEncoder().encode(_jpeg_with_location())
 
 

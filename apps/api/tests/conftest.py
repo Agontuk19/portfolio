@@ -1,6 +1,7 @@
 """Shared fixtures. Tests that use `migrated_database` need PostgreSQL."""
 
 import os
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,7 +14,11 @@ from psycopg import sql
 from pydantic import PostgresDsn
 
 from portfolio_api.main import build_app
-from portfolio_api.shared.config import Settings
+from portfolio_api.modules.identity.application.sessions import open_session
+from portfolio_api.modules.identity.infrastructure.repositories import SqlAccounts, SqlSessions
+from portfolio_api.shared.config import ServerSettings
+from portfolio_api.shared.database import create_database_engine, create_session_factory
+from portfolio_api.tasks import import_content_file
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -28,13 +33,15 @@ _UNREACHABLE_URL = "postgresql+psycopg://nobody@127.0.0.1:1/none"
 
 SEED_FILE = Path(__file__).parents[1] / "seed" / "development.json"
 _CONTENT_TABLES = (
+    "page_view_counts, visitor_counts, daily_visitors, "
+    "admin_sessions, admin_users, rate_limit_counters, audit_events, "
     "project_skills, projects, skills, skill_categories, site_profile, "
     "experience_event_photos, experience_events, experiences, media_assets"
 )
 
 
-def ci_settings(database_url: str, media_directory: Path) -> Settings:
-    return Settings(
+def ci_settings(database_url: str, media_directory: Path) -> ServerSettings:
+    return ServerSettings(
         environment="ci",
         database_url=PostgresDsn(database_url),
         media_directory=media_directory,
@@ -90,8 +97,8 @@ def seed_file() -> Path:
 
 
 @pytest.fixture
-def settings(empty_database: str, media_directory: Path) -> Settings:
-    """Settings for an empty database, with images kept in a temporary folder."""
+def settings(empty_database: str, media_directory: Path) -> ServerSettings:
+    """ServerSettings for an empty database, with images kept in a temporary folder."""
     return ci_settings(empty_database, media_directory)
 
 
@@ -105,3 +112,21 @@ def client(empty_database: str, media_directory: Path) -> Iterator[TestClient]:
 def client_without_database(tmp_path: Path) -> Iterator[TestClient]:
     with _client(_UNREACHABLE_URL, tmp_path) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def admin(settings: ServerSettings, seed_file: Path) -> Iterator[TestClient]:
+    """The API with the seed content, signed in with a real session."""
+    import_content_file(seed_file, settings)
+    engine = create_database_engine(settings)
+    now = datetime.now(UTC)
+    with create_session_factory(engine)() as session:
+        SqlAccounts(session).replace("owner@example.test", "not a hash", now)
+        account = SqlAccounts(session).find()
+        assert account is not None
+        token = open_session(SqlSessions(session), account.id, now).token
+        session.commit()
+    engine.dispose()
+    with TestClient(build_app(settings), raise_server_exceptions=False) as client:
+        client.headers["Authorization"] = f"Bearer {token}"
+        yield client

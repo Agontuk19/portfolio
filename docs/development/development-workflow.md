@@ -34,6 +34,8 @@ Then run each application in its own terminal:
 
 The home page should show the synthetic profile, "Sam Example".
 
+To try sign-in, create a local account with `uv run python -m portfolio_api.tasks set-admin-account` from `apps/api`. Outside production, the second factor always uses the published secret that the command prints. Add it to an authenticator app. Then sign in at `/admin`.
+
 ## Everyday commands
 
 From the repository root:

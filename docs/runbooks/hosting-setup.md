@@ -120,6 +120,26 @@ In GitHub, under Settings → Rules → Rulesets, create an active branch rulese
 
 If Vercel answers with its earlier failed deployment instead of building, choose **Redeploy** in Vercel, then re-run the failed job.
 
+## 10. Administrator account
+
+**Status:** written for Phase 4 and tried locally, not yet followed in production.
+
+**Do this before releasing sign-in for the first time.** The API does not start in production without these secrets, so that release would fail and leave the previous version running.
+
+Open the environment variables of `portfolio-api` in Vercel. Then, on macOS, from the repository root:
+
+```bash
+uv run --project apps/api python -m portfolio_api.tasks set-admin-account --production
+```
+
+1. Choose the email address and a password of at least 15 characters, made by a password manager.
+2. Add the key it shows to an authenticator app on **two** devices, and enter a code from each.
+3. The command puts one secret at a time on the clipboard. Save each as a **secret** variable of `portfolio-api`, production only, under the name it gives: `PORTFOLIO_TOTP_SECRET`, `PORTFOLIO_ADDRESS_HASH_KEY` and `CRON_SECRET`.
+4. Leave the command open, release, and press Enter when the release has finished.
+5. Paste the connection string from Neon's **Connect** button. The command creates the account.
+
+If the password or a device is lost, or the key may be known to someone else, run it again with `--reset`. Only `PORTFOLIO_TOTP_SECRET` changes then, and **Redeploy** replaces the release in step 4. Afterwards, delete the older deployments, because they still hold the old key. The reasons are in [provisioning and recovery](../security/security-architecture.md#provisioning-and-recovery).
+
 ## Routine tasks
 
 | Task | How |
@@ -129,6 +149,8 @@ If Vercel answers with its earlier failed deployment instead of building, choose
 | Release again after a rollback | First choose **⋯** → **Promote** on the newest deployment. Until then Vercel builds releases without making them live. |
 | Retry a failed deployment | **Redeploy** in Vercel, then re-run the failed job in GitHub |
 | Replace the database passwords | Repeat step 6, then **Redeploy** `portfolio-api`. The API cannot reach the database in between. |
+| Back up, weekly | Follow [backup and recovery](backup-and-recovery.md) |
+| Uptime emails | GitHub emails when the **Uptime** workflow fails. It switches the schedule off after 60 days without activity in the repository. Turn it on again under **Actions** → **Uptime**. |
 | Check protection | Run `.github/scripts/smoke-test.sh` with `WEB_URL` and `API_URL` set |
 | Update content | Release first if the file needs a new migration. Then, from the repository root, run `uv run --project apps/api python -m portfolio_api.tasks import-content content/<file>.json --production` and paste two values when asked: the connection string from Neon's **Connect** button, because Vercel never shows the saved one again, and the [image store's token](#7-image-store). The command prints what it imported. The website caches API data for a day, so [clear its cache](#clearing-the-website-cache) to show the change at once. See [content files](../development/development-workflow.md#content-files). |
 

@@ -17,6 +17,22 @@ const SPANS = [
   "md:col-span-2 lg:col-span-4 [--late:38%] [--shift:100px]",
 ] as const;
 
+/** One card for each category. The dashboard previews this. */
+export function SkillGrid({ groups }: Readonly<{ groups: readonly SkillGroup[] }>) {
+  return (
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-6 lg:grid-cols-12 lg:gap-5">
+      {groups.map((group, index) => (
+        <SkillCard
+          key={group.category}
+          group={group}
+          index={index}
+          className={cn("flow-in", SPANS[index] ?? SPANS[4])}
+        />
+      ))}
+    </ul>
+  );
+}
+
 /** The skills on the home page. How they connect to the projects is on the Skills page. */
 export function ArsenalSection({ groups }: Readonly<{ groups: readonly SkillGroup[] }>) {
   return (
@@ -36,16 +52,9 @@ export function ArsenalSection({ groups }: Readonly<{ groups: readonly SkillGrou
             <ArrowIcon className="size-4 transition-transform duration-300 group-hover/all:translate-x-1" />
           </Link>
         </div>
-        <ul className="mt-10 grid gap-4 md:grid-cols-6 lg:mt-12 lg:grid-cols-12 lg:gap-5">
-          {groups.map((group, index) => (
-            <SkillCard
-              key={group.category}
-              group={group}
-              index={index}
-              className={cn("flow-in", SPANS[index] ?? SPANS[4])}
-            />
-          ))}
-        </ul>
+        <div className="mt-10 lg:mt-12">
+          <SkillGrid groups={groups} />
+        </div>
       </div>
     </section>
   );

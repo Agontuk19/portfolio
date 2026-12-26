@@ -35,7 +35,7 @@ function EventDetails({ event }: Readonly<{ event: ExperienceEvent }>) {
   );
 }
 
-function Role({ role, minor }: Readonly<{ role: Experience; minor: boolean }>) {
+export function RoleCard({ role, minor }: Readonly<{ role: Experience; minor: boolean }>) {
   return (
     <li className="bg-paper border-edge rounded-[22px] border p-5 md:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -133,9 +133,9 @@ export function ExperiencePage({ experiences }: Readonly<{ experiences: readonly
                   >
                     {kind.name}
                   </h2>
-                  <ul className="grid gap-4">
+                  <ul className="grid grid-cols-1 gap-4">
                     {kind.roles.map((role) => (
-                      <Role key={role.id} role={role} minor={kind.name === "Volunteering"} />
+                      <RoleCard key={role.id} role={role} minor={kind.name === "Volunteering"} />
                     ))}
                   </ul>
                 </section>

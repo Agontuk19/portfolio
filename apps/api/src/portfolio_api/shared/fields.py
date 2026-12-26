@@ -8,8 +8,16 @@ from pydantic import AfterValidator, BeforeValidator, StringConstraints
 
 from portfolio_api.shared.columns import SLUG_PATTERN
 
+# Half of a surrogate pair is valid in JSON, but cannot be encoded, hashed or stored.
+_HALF_CHARACTER = re.compile(r"[\ud800-\udfff]")
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def reject_half_characters(value: str) -> str:
+    if _HALF_CHARACTER.search(value):
+        raise ValueError("Must be valid text.")
+    return value
 
 
 def _clean(value: object) -> object:
@@ -18,7 +26,7 @@ def _clean(value: object) -> object:
         return value
     if _CONTROL.search(value):
         raise ValueError("Control characters are not allowed.")
-    return value.strip()
+    return reject_half_characters(value).strip()
 
 
 def _blank_as_none(value: object) -> object:
@@ -45,16 +53,14 @@ type EmploymentType = Literal[
 ]
 # Length limits go on each field with Field(max_length=...), applied after trimming.
 type Text = Annotated[str, BeforeValidator(_clean), StringConstraints(min_length=1)]
-type OptionalText = Annotated[str | None, BeforeValidator(_blank_as_none)]
+# Optional input, where blank means none. A length limit belongs to the inner type, as in
+# Blankable[Annotated[str, Field(max_length=60)]], because it cannot be applied to none.
+type Blankable[T] = Annotated[T | None, BeforeValidator(_blank_as_none)]
 type Slug = Annotated[str, BeforeValidator(_clean), StringConstraints(pattern=SLUG_PATTERN)]
 type Link = Annotated[
     str, BeforeValidator(_clean), StringConstraints(max_length=2048), AfterValidator(_https_link)
 ]
-type OptionalLink = Annotated[
-    str | None,
-    BeforeValidator(_blank_as_none),
-    AfterValidator(lambda value: None if value is None else _https_link(value)),
-]
+type OptionalLink = Blankable[Link]
 type Email = Annotated[
     str, BeforeValidator(_clean), StringConstraints(max_length=254), AfterValidator(_email)
 ]

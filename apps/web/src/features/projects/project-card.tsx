@@ -58,7 +58,7 @@ export function ProjectCard({
         <OpenBadge />
       </div>
       <div className="flex flex-1 flex-col px-6 pt-5 pb-5">
-        <h2 className="text-[1.4375rem] leading-[1.2] font-bold text-balance text-white">
+        <h2 className="line-clamp-3 text-[1.4375rem] leading-[1.2] font-bold text-balance text-white">
           {/* The whole card is the link's target area. */}
           <Link
             href={`/projects/${project.slug}`}
@@ -67,7 +67,8 @@ export function ProjectCard({
             {project.title}
           </Link>
         </h2>
-        <p className="text-fog mt-2 text-[1.0625rem] leading-[1.45] text-pretty">
+        {/* Every card is as tall as the tallest, so one long summary must not stretch them all. */}
+        <p className="text-fog mt-2 line-clamp-7 text-[1.0625rem] leading-[1.45] text-pretty">
           {project.summary}
         </p>
         <div className="mt-auto flex items-center justify-between gap-4 pt-5">

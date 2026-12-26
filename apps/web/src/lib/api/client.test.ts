@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { apiGet, apiPath, isNotFound } from "./client";
+import { apiCall, apiGet, apiPath, isNotFound } from "./client";
 
 const getToken = vi.hoisted(() => vi.fn<() => Promise<string>>());
 vi.mock("@vercel/oidc", () => ({ getVercelOidcToken: getToken }));
@@ -122,4 +122,44 @@ test("recognizes a missing resource, and only that", async () => {
 
   expect(isNotFound(missing)).toBe(true);
   expect(isNotFound(failed)).toBe(false);
+});
+
+test("sends the owner's session and body, and reads an empty answer", async () => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+  await expect(
+    apiCall("put", "/api/v1/auth/password", {
+      token: "t",
+      body: { current_password: "a", new_password: "b", totp_code: "123456" },
+    }),
+  ).resolves.toBeUndefined();
+
+  const [url, init] = fetchMock.mock.calls[0] ?? [];
+  expect(url).toBe("http://api.test/api/v1/auth/password");
+  expect(init).toMatchObject({ method: "PUT", cache: "no-store" });
+  expect(new Headers(init?.headers).get("authorization")).toBe("Bearer t");
+  expect(init?.body).toContain('"totp_code":"123456"');
+});
+
+test("never repeats a change after a failed connection", async () => {
+  fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+
+  await expect(apiCall("post", "/api/v1/auth/logout", { token: "t" })).rejects.toMatchObject({
+    code: "unreachable",
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("exposes rejected fields and when to try again", async () => {
+  fetchMock.mockResolvedValue(
+    Response.json(
+      { code: "validation_error", errors: [{ field: "title", message: "Too long" }, "junk"] },
+      { status: 422, headers: { "retry-after": "60" } },
+    ),
+  );
+
+  await expect(apiGet("/health/ready")).rejects.toMatchObject({
+    fields: [{ field: "title", message: "Too long" }],
+    retryAfter: 60,
+  });
 });

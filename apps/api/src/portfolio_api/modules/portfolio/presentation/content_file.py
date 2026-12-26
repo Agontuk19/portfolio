@@ -5,7 +5,7 @@ List order is display order. Image paths are relative to the file.
 
 from datetime import date
 from pathlib import Path
-from typing import Self
+from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -21,11 +21,14 @@ from portfolio_api.modules.portfolio.application.importing import (
     SkillContent,
 )
 from portfolio_api.modules.portfolio.application.reading import Link, ResearchWork
+from portfolio_api.modules.portfolio.presentation.experience_fields import (
+    EventFields,
+    ExperienceFields,
+)
 from portfolio_api.shared.fields import (
+    Blankable,
     Email,
-    EmploymentType,
     OptionalLink,
-    OptionalText,
     Slug,
     Text,
 )
@@ -67,9 +70,9 @@ class ProfileEntry(_Strict):
     display_name: Text = Field(max_length=100)
     headline: Text = Field(max_length=200)
     roles: list[Text] = Field(default_factory=list, max_length=5)
-    home_intro_markdown: OptionalText = Field(default=None, max_length=10_000)
-    about_markdown: OptionalText = Field(default=None, max_length=20_000)
-    location: OptionalText = Field(default=None, max_length=120)
+    home_intro_markdown: Blankable[Annotated[str, Field(max_length=10_000)]] = None
+    about_markdown: Blankable[Annotated[str, Field(max_length=20_000)]] = None
+    location: Blankable[Annotated[str, Field(max_length=120)]] = None
     public_email: Email | None = None
     links: list[LinkEntry] = Field(default_factory=list, max_length=12)
     research: list[ResearchEntry] = Field(default_factory=list, max_length=10)
@@ -99,12 +102,12 @@ class ProjectEntry(_Strict):
     slug: Slug = Field(max_length=120)
     title: Text = Field(max_length=160)
     summary: Text = Field(max_length=400)
-    body_markdown: OptionalText = Field(default=None, max_length=100_000)
+    body_markdown: Blankable[Annotated[str, Field(max_length=100_000)]] = None
     # The field of work the projects page groups by, such as "Computer Vision".
-    area: OptionalText = Field(default=None, max_length=60)
-    role: OptionalText = Field(default=None, max_length=120)
-    repository_url: OptionalLink = Field(default=None, max_length=2048)
-    demo_url: OptionalLink = Field(default=None, max_length=2048)
+    area: Blankable[Annotated[str, Field(max_length=60)]] = None
+    role: Blankable[Annotated[str, Field(max_length=120)]] = None
+    repository_url: OptionalLink = None
+    demo_url: OptionalLink = None
     cover: ImageFile | None = None
     started_on: date | None = None
     ended_on: date | None = None
@@ -121,43 +124,18 @@ class ProjectEntry(_Strict):
         return self
 
 
-class EventEntry(_Strict):
-    title: Text = Field(max_length=160)
-    # What it was, such as "Workshop".
-    format: Text = Field(max_length=60)
-    venue: OptionalText = Field(default=None, max_length=120)
-    started_on: date | None = None
-    # Only for an event that ran for more than a day.
-    ended_on: date | None = None
-    description_markdown: OptionalText = Field(default=None, max_length=5_000)
+class EventEntry(EventFields):
     photos: list[ImageFile] = Field(default_factory=list, max_length=6)
 
     @model_validator(mode="after")
-    def _dates_in_order(self) -> Self:
-        if self.ended_on and (self.started_on is None or self.ended_on < self.started_on):
-            raise ValueError("ended_on needs started_on and must not be before it.")
+    def _photos_differ(self) -> Self:
         if len({photo.file for photo in self.photos}) != len(self.photos):
             raise ValueError("A photo is listed twice.")
         return self
 
 
-class ExperienceEntry(_Strict):
-    organization: Text = Field(max_length=160)
-    organization_url: OptionalLink = Field(default=None, max_length=2048)
-    role: Text = Field(max_length=160)
-    employment_type: EmploymentType
-    location: OptionalText = Field(default=None, max_length=120)
-    started_on: date
-    # Left out while the role is current.
-    ended_on: date | None = None
-    description_markdown: OptionalText = Field(default=None, max_length=5_000)
+class ExperienceEntry(ExperienceFields):
     events: list[EventEntry] = Field(default_factory=list, max_length=20)
-
-    @model_validator(mode="after")
-    def _dates_in_order(self) -> Self:
-        if self.ended_on and self.ended_on < self.started_on:
-            raise ValueError("ended_on must not be before started_on.")
-        return self
 
 
 def _unique(values: list[str], what: str) -> None:
