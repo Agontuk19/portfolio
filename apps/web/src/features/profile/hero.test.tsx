@@ -1,8 +1,6 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, it } from "vitest";
 import { Hero } from "./hero";
-
-afterEach(cleanup);
 
 it("welcomes without introducing anyone while there is no profile", () => {
   render(<Hero profile={null} workHref={null} />);

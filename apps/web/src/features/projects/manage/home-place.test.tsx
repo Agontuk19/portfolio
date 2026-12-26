@@ -1,10 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import { HomePlace } from "./home-place";
 
 const toggle = () => screen.getByRole<HTMLInputElement>("switch");
-
-afterEach(cleanup);
 
 test("a fourth project cannot be added, and the note names the three", () => {
   render(<HomePlace checked={false} others={["One", "Two", "Three"]} onChange={vi.fn()} />);
