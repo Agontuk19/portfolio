@@ -64,7 +64,7 @@ Deploying early exposes infrastructure problems while the application is trivial
 - [x] Automate the release flow with migrations, approval, release branches and the smoke test.
 - [x] Rehearse a rollback and the return to the newer release.
 
-Checks that need a feature to exist moved to the phase that adds it: cache revalidation to Phase 3, the visitor's address and the scheduled job to Phase 4.
+Checks that need a feature to exist moved to the phase that adds it: cache revalidation, the visitor's address and the scheduled job to Phase 4.
 
 **Exit:** a merge reaches production with only an approval, `web` reads through `api` from the database, `api` is proven private, and a rollback has been rehearsed.
 
@@ -80,11 +80,10 @@ The owner moved the profile here from Phase 5 on 2026-12-25, so that the approve
 - [x] Show GitHub activity on the home page ([ADR-0019](decisions/0019-github-activity.md)).
 - [x] Establish the visual design, tokens, layout, CSP and error pages.
 - [x] Set the reference patterns for layers, errors, data access and tests.
-- [ ] Confirm on Vercel that revalidating one kind of content updates the site. Clearing the whole cache by hand works. Revalidation from code has no caller until the dashboard exists.
 
-The first release with the owner's content went live on 2026-12-26.
+The first release with the owner's content went live on 2026-12-26. Clearing the website cache by hand works on Vercel. The owner moved the check of cache revalidation to Phase 4, because nothing triggers it until the dashboard exists.
 
-**Exit:** the slice is live with the owner's content, tested at every level, cache revalidation is confirmed on Vercel, and the documents are corrected wherever practice proved them wrong.
+**Exit:** the slice is live with the owner's content, tested at every level, and the documents are corrected wherever practice proved them wrong.
 
 ## Phase 4: Owner access and project management
 
@@ -94,8 +93,9 @@ Authentication comes with the first feature that needs it.
 - Store and show audit events. Add the export command, and the notification chosen in [OQ-6](decisions/open-questions.md#oq-6-notifications-and-uptime).
 - Rehearse provisioning and recovery, and turn the procedure into a runbook.
 - Build the dashboard shell and project, skill and media management.
+- Revalidate the affected cached data after every change, and confirm on Vercel that the live site updates in every instance.
 
-**Exit:** the owner can publish a project without a deployment, and the authentication, CSRF and upload tests in [verification](security/security-architecture.md#verification) pass. A focused security review is complete.
+**Exit:** the owner can publish a project without a deployment, the live site shows it within five minutes, and the authentication, CSRF and upload tests in [verification](security/security-architecture.md#verification) pass. A focused security review is complete.
 
 ## Phase 5: Remaining content
 
