@@ -108,7 +108,8 @@ Authentication comes with the first feature that needs it.
 ## Phase 5: Remaining content
 
 - Add publications, education and blog on both sides, reusing the established patterns, and editing of the rest of the profile in the dashboard.
-- Complete Home and About with the remaining sections, then metadata, sitemap and RSS.
+- [x] Add metadata, the sitemap and structured data. The owner moved this forward on 2026-12-30.
+- Complete Home and About with the remaining sections, then RSS.
 
 **Exit:** all listed requirements meet their acceptance criteria, and public pages meet the accessibility and performance targets.
 

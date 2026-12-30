@@ -3,7 +3,8 @@ import { Figtree } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { loadProfile } from "@/features/profile/data";
-import { readRelease } from "@/lib/env";
+import { readRelease, readSiteUrl } from "@/lib/env";
+import { describeOwner } from "@/lib/search/describe";
 import "./globals.css";
 
 // Downloaded at build time and served from this site, so no request goes to Google.
@@ -20,13 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const profile = await loadProfile();
   // Without a profile, the title stays generic rather than repeating content in code.
-  const name = profile.ok && profile.value ? profile.value.display_name : "Portfolio";
+  const owner = profile.ok ? profile.value : null;
+  const name = owner?.display_name ?? "Portfolio";
+  const site = readSiteUrl();
   return {
+    ...(site && { metadataBase: new URL(site) }),
     title: { default: name, template: `%s · ${name}` },
-    description: profile.ok && profile.value ? profile.value.headline : undefined,
+    description: owner ? describeOwner(owner) : undefined,
     // The cover comes from `opengraph-image.tsx`. Title and description follow each page.
     openGraph: { type: "website", siteName: name },
-    // Remove in Phase 5, with the rest of the search metadata.
+    // Only the public pages of the live site lift this, in their own layout.
     robots: { index: false, follow: false },
     // Lets the release workflow check which version is live. The repository is public anyway.
     ...(release && { other: { release } }),

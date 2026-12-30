@@ -6,8 +6,15 @@ import { UnavailableNotice } from "@/components/unavailable-notice";
 import { loadProjects } from "@/features/projects/data";
 import { Arsenal } from "@/features/skills/arsenal";
 import { loadSkillGroups } from "@/features/skills/data";
+import { pageMetadata } from "@/features/profile/page-metadata";
 
-export const metadata: Metadata = { title: "Skills" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata(
+    "/skills",
+    "Skills",
+    (name) => `The tools ${name} works with, each tied to the projects where it was used.`,
+  );
+}
 
 export default async function SkillsPage() {
   await connection();

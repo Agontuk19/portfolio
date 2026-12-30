@@ -33,5 +33,8 @@ export async function GET(
     const value = upstream.headers.get(name);
     if (value) headers.set(name, value);
   }
+  // Documents are reached through the site. On their own in search results, they would show the
+  // owner's details without it, and an old copy would stay there after it is replaced.
+  if (!headers.get("content-type")?.startsWith("image/")) headers.set("x-robots-tag", "noindex");
   return new Response(upstream.body, { status: 200, headers });
 }

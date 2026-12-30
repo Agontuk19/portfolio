@@ -136,11 +136,19 @@ Public pages target the "good" Core Web Vitals thresholds at the 75th percentile
 | Interaction to Next Paint | ≤ 200 ms |
 | Cumulative Layout Shift | ≤ 0.1 |
 
-Size images explicitly, use `next/image` and `next/font`. Next.js's image resizer is switched off, because images are stored in the sizes they are shown in and strangers could use it to spend the free allowance. Justify any dependency that adds client JavaScript.
+Size images explicitly, use `next/image` and `next/font`. Next.js's image resizer is switched off, because images are stored in the sizes they are shown in and strangers could use it to spend the free allowance. Vercel's own resizer ignores that setting and still answers for the site's own images, in a fixed set of sizes. Justify any dependency that adds client JavaScript.
 
 ## SEO
 
-Each public page has a unique title, description, canonical URL, social metadata and suitable structured data. The site provides a sitemap, robots file and RSS feed, generated at request time. Non-production environments and the dashboard are not indexable.
+Each public page has a unique title, description, canonical URL, social metadata and suitable structured data. The site provides a sitemap and robots file, generated at request time. An RSS feed is planned with the blog. Non-production environments and the dashboard are not indexable.
+
+- Every page starts as `noindex`. The layout of the public pages lifts it, and only where `readSiteUrl` finds the live site's address in `VERCEL_ENV` and `VERCEL_PROJECT_PRODUCTION_URL`. The address follows the project's domain, so connecting one needs no change here.
+- The description of the home page is `home_intro_markdown` from the profile, led by the name. The headline stands in when it is empty.
+- The home page describes the owner as a schema.org `Person`, with their accounts under `sameAs`. This is what tells them apart from others with the same name. A project page credits the project to that person.
+- A name of three or more words is also given without its first word, as the shorter name people search for.
+- Documents, such as the résumé, are served with `X-Robots-Tag: noindex`. They are found through the site, not beside it.
+- The robots file does not close the dashboard. That would stop search engines from reading its `noindex`, and point others to it.
+- The sitemap fails when the projects cannot be read, because a shorter one would drop them from search results.
 
 ## Errors
 

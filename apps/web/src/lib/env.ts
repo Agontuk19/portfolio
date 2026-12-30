@@ -46,3 +46,16 @@ export function readRelease(
 ): string | undefined {
   return source.VERCEL_GIT_COMMIT_SHA;
 }
+
+/**
+ * The site's public address, such as "https://example.com". Absent on previews and local copies,
+ * which keeps them out of search engines. Vercel provides both variables, and the address follows
+ * the project's own domain once one is connected.
+ */
+export function readSiteUrl(
+  source: Record<string, string | undefined> = process.env,
+): string | undefined {
+  const host = source.VERCEL_PROJECT_PRODUCTION_URL;
+  if (source.VERCEL_ENV !== "production" || !host) return undefined;
+  return `https://${host}`;
+}

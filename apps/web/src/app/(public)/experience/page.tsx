@@ -3,8 +3,16 @@ import { connection } from "next/server";
 import { UnavailableNotice } from "@/components/unavailable-notice";
 import { loadExperiences } from "@/features/experience/data";
 import { ExperiencePage } from "@/features/experience/experience-page";
+import { pageMetadata } from "@/features/profile/page-metadata";
 
-export const metadata: Metadata = { title: "Experience" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata(
+    "/experience",
+    "Experience",
+    (name) =>
+      `The roles of ${name}, with the workshops, seminars and competitions that came with them.`,
+  );
+}
 
 export default async function Page() {
   await connection();

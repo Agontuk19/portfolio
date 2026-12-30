@@ -44,7 +44,14 @@ export default defineConfig({
       // The data cache outlives the server, and the database above is new on every run.
       command: "rm -rf .next/standalone/apps/web/.next/cache && pnpm start",
       url: "http://localhost:3100",
-      env: { API_BASE_URL: "http://localhost:8100", PORT: "3100", HOSTNAME: "localhost" },
+      env: {
+        API_BASE_URL: "http://localhost:8100",
+        PORT: "3100",
+        HOSTNAME: "localhost",
+        // What Vercel sets on the live site, which is the only one that search engines may list.
+        VERCEL_ENV: "production",
+        VERCEL_PROJECT_PRODUCTION_URL: "portfolio.example",
+      },
     },
   ],
 });
