@@ -35,6 +35,14 @@ test("every public page may be listed, under its own address and description", a
   expect(new Set(pages.map((page) => page.description[0])).size).toBe(PAGES.length);
 });
 
+test("the home page carries Google's proof of ownership", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+
+  expect(html).toContain(
+    '<meta name="google-site-verification" content="synthetic-verification"/>',
+  );
+});
+
 test("a filtered list counts as the full one", async ({ request }) => {
   const page = await read(request, "/projects?skill=python");
 

@@ -59,3 +59,12 @@ export function readSiteUrl(
   if (source.VERCEL_ENV !== "production" || !host) return undefined;
   return `https://${host}`;
 }
+
+/** Google's proof that the owner controls the site. Absent until it is set, and public by nature. */
+export function readGoogleVerification(
+  source: Record<string, string | undefined> = process.env,
+): string | undefined {
+  const value = source.GOOGLE_SITE_VERIFICATION?.trim() ?? "";
+  // Google shows a complete tag, and only its content belongs here. Either one works.
+  return (/content="([^"]+)"/.exec(value)?.[1] ?? value) || undefined;
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readEnv, readRelease, readSiteUrl } from "./env";
+import { readEnv, readGoogleVerification, readRelease, readSiteUrl } from "./env";
 
 test.each([undefined, "", "localhost:8000", "ftp://api.test"])("rejects %j", (value) => {
   expect(() => readEnv({ API_BASE_URL: value })).toThrow("API_BASE_URL");
@@ -45,4 +45,13 @@ test("has a public address only on the live site", () => {
   expect(readSiteUrl({ ...host, VERCEL_ENV: "preview" })).toBeUndefined();
   expect(readSiteUrl(host)).toBeUndefined();
   expect(readSiteUrl({ VERCEL_ENV: "production" })).toBeUndefined();
+});
+
+test.each([
+  ["abc_123-x", "abc_123-x"],
+  [' <meta name="google-site-verification" content="abc_123-x" /> ', "abc_123-x"],
+  ["", undefined],
+  [undefined, undefined],
+])("reads Google's verification from %j", (value, expected) => {
+  expect(readGoogleVerification({ GOOGLE_SITE_VERIFICATION: value })).toBe(expected);
 });

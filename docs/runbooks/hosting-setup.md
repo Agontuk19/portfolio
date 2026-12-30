@@ -66,6 +66,7 @@ Each project has a production address ending in `vercel.app` under Settings → 
 | Vercel `portfolio-web`, production only | `API_BASE_URL` | `https://` and the API address |
 | Vercel `portfolio-web`, production only | `GITHUB_LOGIN` | Your GitHub account name |
 | Vercel `portfolio-web`, production only, **sensitive** | `GITHUB_TOKEN` | A fine-grained token from GitHub → Settings → Developer settings → Personal access tokens, with **Public repositories** access and no permissions. Give it an expiry date and note it, because the GitHub section disappears when the token expires. |
+| Vercel `portfolio-web`, production only | `GOOGLE_SITE_VERIFICATION` | Optional. From [Google Search Console](#11-google-search-console) |
 
 In Vercel, **Environment Variables** is an entry in the project's own menu, not in its Settings. A changed variable takes effect with the next deployment, so **Redeploy** the project if none is due.
 
@@ -139,6 +140,16 @@ uv run --project apps/api python -m portfolio_api.tasks set-admin-account --prod
 5. Paste the connection string from Neon's **Connect** button. The command creates the account.
 
 If the password or a device is lost, or the key may be known to someone else, run it again with `--reset`. Only `PORTFOLIO_TOTP_SECRET` changes then, and **Redeploy** replaces the release in step 4. Afterwards, delete the older deployments, because they still hold the old key. The reasons are in [provisioning and recovery](../security/security-architecture.md#provisioning-and-recovery).
+
+## 11. Google Search Console
+
+**Status:** written on 2026-12-30, not yet followed in production.
+
+1. In [Search Console](https://search.google.com/search-console), add a property of the kind **URL prefix** with the website's address. The kind **Domain** needs a domain of your own.
+2. Under **HTML tag**, copy the tag. Save it as `GOOGLE_SITE_VERIFICATION` in Vercel `portfolio-web`, production only. The whole tag and its `content` alone both work. It is public, not a secret.
+3. Release, or **Redeploy** `portfolio-web`, then choose **Verify**. Keep the variable, because Google checks it again from time to time.
+4. Under **Sitemaps**, submit `sitemap.xml`.
+5. Under **URL inspection**, enter the website's address and choose **Request indexing**.
 
 ## Routine tasks
 

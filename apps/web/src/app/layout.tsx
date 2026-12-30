@@ -3,7 +3,7 @@ import { Figtree } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { loadProfile } from "@/features/profile/data";
-import { readRelease, readSiteUrl } from "@/lib/env";
+import { readGoogleVerification, readRelease, readSiteUrl } from "@/lib/env";
 import { describeOwner } from "@/lib/search/describe";
 import "./globals.css";
 
@@ -24,6 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const owner = profile.ok ? profile.value : null;
   const name = owner?.display_name ?? "Portfolio";
   const site = readSiteUrl();
+  const google = readGoogleVerification();
   return {
     ...(site && { metadataBase: new URL(site) }),
     title: { default: name, template: `%s · ${name}` },
@@ -32,6 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { type: "website", siteName: name },
     // Only the public pages of the live site lift this, in their own layout.
     robots: { index: false, follow: false },
+    ...(google && { verification: { google } }),
     // Lets the release workflow check which version is live. The repository is public anyway.
     ...(release && { other: { release } }),
   };
