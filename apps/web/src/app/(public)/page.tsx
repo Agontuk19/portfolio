@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PageEnd } from "@/components/page-end";
+import { StructuredData } from "@/components/structured-data";
 import { UnavailableNotice } from "@/components/unavailable-notice";
 import { loadExperiences } from "@/features/experience/data";
 import { ExperienceSection } from "@/features/experience/experience-section";
@@ -12,7 +14,11 @@ import { WorkSection } from "@/features/projects/work-section";
 import { ResearchSection } from "@/features/research/research-section";
 import { ArsenalSection } from "@/features/skills/arsenal-section";
 import { loadSkillGroups } from "@/features/skills/data";
+import { readSiteUrl } from "@/lib/env";
 import { getContributions } from "@/lib/github/contributions";
+import { ownerData } from "@/lib/search/structured-data";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   await connection();
@@ -30,9 +36,11 @@ export default async function HomePage() {
   const owner = profile.ok ? profile.value : null;
   const about = owner?.about_markdown;
   const research = owner?.research ?? [];
+  const site = readSiteUrl();
 
   return (
     <>
+      {site && owner && <StructuredData data={ownerData(site, owner, projects)} />}
       <Hero profile={owner} workHref={projects.length > 0 ? "#work" : null} />
       {(!experience.ok || !featured.ok || !skills.ok) && (
         <div className="bg-cream flow-root px-4">

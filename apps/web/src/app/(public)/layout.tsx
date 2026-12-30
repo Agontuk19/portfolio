@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { LoadingScreen } from "@/components/loading-screen";
@@ -6,6 +7,15 @@ import { SiteHeader } from "@/components/site-header";
 import { UnavailableNotice } from "@/components/unavailable-notice";
 import { VisitCounter } from "@/components/visit-counter";
 import { loadProfile } from "@/features/profile/data";
+import { readSiteUrl } from "@/lib/env";
+
+/** Lets search engines list the public pages, with full pictures, on the live site only. */
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  return readSiteUrl()
+    ? { robots: { index: true, follow: true, "max-image-preview": "large" } }
+    : {};
+}
 
 export default async function PublicLayout({ children }: Readonly<{ children: ReactNode }>) {
   await connection();

@@ -351,7 +351,7 @@ Covered: every rule in this document against the code, dependencies, secrets in 
 | Unusual characters or huge page numbers caused server errors, which logged the values of the failed statement | Low | Refused as invalid input. Database errors no longer contain values. |
 | A page requested with a prefetch header arrived without the Content Security Policy | Low | Every page carries it |
 | A malformed session cookie caused an error that repeated it in the log | Low | Ignored, like no cookie |
-| The unused image resizer was open to anyone | Low | Switched off |
+| The unused image resizer was open to anyone | Low | Switched off in Next.js. Vercel's own still resizes the site's images, in a fixed set of sizes. Accepted, because it cannot create a bill |
 
 Accepted: **CVE-2026-137940** in Pillow 13.0.0, which had no fixed release. It needs `ImageMath`, which we never use, and an image in TIFF format, which we refuse. Update as soon as a fix is released, and review this by 2027-01-31.
 

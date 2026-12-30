@@ -7,8 +7,15 @@ import { UnavailableNotice } from "@/components/unavailable-notice";
 import { isSlug, loadProjects } from "@/features/projects/data";
 import { ProjectGallery } from "@/features/projects/project-gallery";
 import { loadSkillGroups } from "@/features/skills/data";
+import { pageMetadata } from "@/features/profile/page-metadata";
 
-export const metadata: Metadata = { title: "Projects" };
+export function generateMetadata(): Promise<Metadata> {
+  return pageMetadata(
+    "/projects",
+    "Projects",
+    (name) => `Software and AI projects by ${name}, with what works and what still needs fixing.`,
+  );
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

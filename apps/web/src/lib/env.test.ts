@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readEnv, readRelease } from "./env";
+import { readEnv, readRelease, readSiteUrl } from "./env";
 
 test.each([undefined, "", "localhost:8000", "ftp://api.test"])("rejects %j", (value) => {
   expect(() => readEnv({ API_BASE_URL: value })).toThrow("API_BASE_URL");
@@ -36,4 +36,13 @@ test.each([
   [{ GITHUB_LOGIN: "../etc", GITHUB_TOKEN: "t" }, "account name"],
 ])("rejects incomplete or invalid GitHub settings %j", (github, message) => {
   expect(() => readEnv({ API_BASE_URL: "https://api.test", ...github })).toThrow(message);
+});
+
+test("has a public address only on the live site", () => {
+  const host = { VERCEL_PROJECT_PRODUCTION_URL: "portfolio.example" };
+
+  expect(readSiteUrl({ ...host, VERCEL_ENV: "production" })).toBe("https://portfolio.example");
+  expect(readSiteUrl({ ...host, VERCEL_ENV: "preview" })).toBeUndefined();
+  expect(readSiteUrl(host)).toBeUndefined();
+  expect(readSiteUrl({ VERCEL_ENV: "production" })).toBeUndefined();
 });
