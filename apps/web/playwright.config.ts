@@ -51,6 +51,7 @@ export default defineConfig({
         // What Vercel sets on the live site, which is the only one that search engines may list.
         VERCEL_ENV: "production",
         VERCEL_PROJECT_PRODUCTION_URL: "portfolio.example",
+        GOOGLE_SITE_VERIFICATION: "synthetic-verification",
       },
     },
   ],
